@@ -1,11 +1,10 @@
 if revelnauts_pixel_converter == nil then
     revelnauts_pixel_converter = {
-        pixels_per_meter = 100,
-        width_meters = 2,
-        height_meters = 2,
+        width = 200,
+        height = 200,
         
-        despeckle_scale = 3,
-        despeckle_amount = 3,
+        denoise_upscale = 2,
+        denoise_amount = 2,
         
         color_closeness = "rgb",
 
@@ -37,26 +36,26 @@ local function apply_effect()
         function()
             -- Check if sprite is already smaller than the resulting sprite would be and omit initial resize and despeckle steps
 
-            if rpc.despeckle_amount > 0 then
+            if rpc.denoise_amount > 0 then
                 app.command.SpriteSize{
                     ui = false,
-                    width = rpc.despeckle_scale * rpc.pixels_per_meter * rpc.width_meters,
-                    height = rpc.despeckle_scale * rpc.pixels_per_meter * rpc.height_meters,
+                    width = rpc.denoise_upscale * rpc.width,
+                    height = rpc.denoise_upscale * rpc.height,
                     method = "bilinear"
                 }
 
                 app.command.Despeckle{
                     ui = false,
-                    width = rpc.despeckle_amount,
-                    height = rpc.despeckle_amount,
+                    width = rpc.denoise_amount,
+                    height = rpc.denoise_amount,
                     tiledMode = "both"
                 }
             end
 
             app.command.SpriteSize{
                 ui = false,
-                width = rpc.pixels_per_meter * rpc.width_meters,
-                height = rpc.pixels_per_meter * rpc.height_meters,
+                width = rpc.width,
+                height = rpc.height,
                 method = "bilinear"
             }
 
@@ -86,57 +85,47 @@ end
 if dialog then
 
     dialog:number{
-        id = "pixels_per_meter",
-        label = "Pixels per meter",
-        text = tostring(rpc.pixels_per_meter),
-        onchange = function()
-            rpc.pixels_per_meter = dialog.data["pixels_per_meter"]
-            instant_preview()
-        end
-    }
-
-    dialog:number{
-        id = "width_meters",
-        label = "Size (meters)",
-        text = tostring(rpc.width_meters),
+        id = "width",
+        label = "Size",
+        text = tostring(rpc.width),
         hexpand = false,
         onchange = function()
-            rpc.width_meters = dialog.data["width_meters"]
+            rpc.width = dialog.data["width"]
             instant_preview()
         end
     }
 
     dialog:number{
-        id = "height_meters",
+        id = "height",
         --label = "Height (meters)",
-        text = tostring(rpc.width_meters),
+        text = tostring(rpc.height),
         hexpand = false,
         onchange = function()
-            rpc.height_meters = dialog.data["height_meters"]
+            rpc.height = dialog.data["height"]
             instant_preview()
         end
     }
 
     dialog:slider{
-        id = "despeckle_scale",
-        label = "Despeckle scale",
+        id = "denoise_upscale",
+        label = "Denoise upscaling",
         min = 1,
-        max = 6,
-        value = rpc.despeckle_scale,
+        max = 3,
+        value = rpc.denoise_upscale,
         onchange = function()
-            rpc.despeckle_scale = dialog.data["despeckle_scale"]
+            rpc.denoise_upscale = dialog.data["denoise_upscale"]
             instant_preview()
         end
     }
 
     dialog:slider{
-        id = "despeckle_amount",
-        label = "Despeckle amount",
-        min = 0,
+        id = "denoise_amount",
+        label = "Denoise amount",
+        min = 1,
         max = 8,
-        value = rpc.despeckle_amount,
+        value = rpc.denoise_amount,
         onchange = function()
-            rpc.despeckle_amount = dialog.data["despeckle_amount"]
+            rpc.denoise_amount = dialog.data["denoise_amount"]
             instant_preview()
         end
     }
