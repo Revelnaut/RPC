@@ -43,6 +43,7 @@ local function cancel_effect()
 		app.command.Undo()
 	end
 	effect_applied = false
+	app.command.FitScreen()
 end
 
 local function apply_effect()
@@ -91,6 +92,8 @@ local function apply_effect()
 				}
 
 				effect_applied = true
+
+				app.command.FitScreen()
 			end
 		)
 	end
@@ -220,9 +223,7 @@ if dialog then
 
 	instant_preview()
 
-	dialog:show{
-		hand = true
-	}
+	dialog:show{}
 	
 	if effect_accepted == false then
 		cancel_effect()
