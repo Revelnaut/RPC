@@ -18,16 +18,8 @@ local rpc = revelnauts_pixel_converter
 local effect_applied = false
 local effect_accepted = false
 
-local palette = nil
-
-local function refresh_palette()
-	palette = Palette{
-		fromfile = rpc.palette_path
-	}
-end
-
 local function validate_parameters()
-	if palette == nil then
+	if Palette{fromFile = rpc.palette_path} == nil then
 		return false
 	end
 	return true
@@ -50,8 +42,6 @@ end
 local function apply_effect()
 	cancel_effect()
 
-	refresh_palette()
-
 	if validate_parameters() then
 		app.transaction(
 			function()
@@ -61,7 +51,7 @@ local function apply_effect()
 					ui = false,
 					format = "rgb"
 				}
-				
+
 				if rpc.denoise_amount > 0 then
 					app.command.SpriteSize{
 						ui = false,
