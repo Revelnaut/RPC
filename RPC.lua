@@ -85,12 +85,15 @@ local function apply_effect()
 					}
 				end
 
-				app.command.SpriteSize{
-					ui = false,
-					width = rpc.width,
-					height = rpc.height,
-					method = "bilinear"
-				}
+				-- Only need to do another resize if using upscaling
+				if rpc.denoise_upscale > 1 then
+					app.command.SpriteSize{
+						ui = false,
+						width = rpc.width,
+						height = rpc.height,
+						method = "bilinear"
+					}
+				end
 
 				if rpc.color_limit > 0 then
 					app.command.ColorQuantization {
@@ -145,6 +148,10 @@ local function instant_preview()
 end
 
 if dialog then
+
+	dialog:separator{
+		text = "Sprite"
+	}
 
 	dialog:number{
 		id = "width",
@@ -297,6 +304,8 @@ if dialog then
 			instant_preview()
 		end
 	}
+
+	dialog:separator{}
 
 	dialog:check{
 		id = "instant_preview",
