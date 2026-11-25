@@ -1,13 +1,18 @@
 if revelnauts_pixel_converter == nil then
 	revelnauts_pixel_converter = {
-		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 		width = 200,
 		height = 200,
+		tiled_mode = "both",
 
-		color_limit = 0,
+		hue = 0,
+		saturation = 0,
+		value = 0,
+
 		denoise_upscale = 2,
 		denoise_amount = 3,
 		
+		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
+		color_limit = 0,
 		color_closeness = "rgb",
 
 		instant_preview = true
@@ -26,7 +31,7 @@ local function validate_parameters()
 end
 
 local dialog = Dialog{
-	title = "Revelnaut's Pixelizer",
+	title = "Revelnaut's Pixel Converter",
 	resizable = true
 }
 
@@ -52,6 +57,18 @@ local function apply_effect()
 					format = "rgb"
 				}
 
+				app.command.HueSaturation {
+					ui = false,
+					mode = "hsv",
+					hue = rpc.hue,
+					saturation = rpc.saturation,
+					value = rpc.value
+				}
+
+				app.command.TiledMode{
+					axis = rpc.tiled_mode
+				}
+
 				if rpc.denoise_amount > 0 then
 					app.command.SpriteSize{
 						ui = false,
@@ -64,7 +81,7 @@ local function apply_effect()
 						ui = false,
 						width = rpc.denoise_amount,
 						height = rpc.denoise_amount,
-						tiledMode = "both"
+						tiledMode = rpc.tiled_mode
 					}
 				end
 
@@ -129,20 +146,6 @@ end
 
 if dialog then
 
-	dialog:file{
-		id = "palette_path",
-		label = "Palette",
-		title = "Load Palette",
-		open = true,
-		filename = app.fs.fileName(rpc.palette_path),
-		basepath = app.fs.filePath(rpc.palette_path),
-		--entry = true,
-		onchange = function()
-			rpc.palette_path = dialog.data["palette_path"]
-			instant_preview()
-		end
-	}
-
 	dialog:number{
 		id = "width",
 		label = "Size",
@@ -162,6 +165,66 @@ if dialog then
 			rpc.height = dialog.data["height"]
 			instant_preview()
 		end
+	}
+
+	dialog:combobox{
+		id = "tiled_mode",
+		label = "Tiled Mode",
+		option = rpc.tiled_mode,
+		options = {
+			"none",
+			"x",
+			"y",
+			"both"
+		},
+		onchange = function()
+			rpc.tiled_mode = dialog.data["tiled_mode"]
+			instant_preview()
+		end
+	}
+
+	dialog:separator{
+		text = "HSV"
+	}
+
+	dialog:slider {
+		id = "hue",
+		label = "Hue",
+		min = -180,
+		max = 180,
+		value = rpc.hue,
+		onchange = function()
+			rpc.hue = dialog.data["hue"]
+			instant_preview()
+		end
+	}
+
+	dialog:slider {
+		id = "saturation",
+		label = "Saturation",
+		min = -100,
+		max = 100,
+		value = rpc.saturation,
+		onchange = function()
+			rpc.saturation = dialog.data["saturation"]
+			instant_preview()
+		end
+	}
+
+	dialog:slider {
+		id = "value",
+		label = "Value",
+		min = -100,
+		max = 100,
+		value = rpc.value,
+		onchange = function()
+			rpc.value = dialog.data["value"]
+			instant_preview()
+		end
+	}
+
+	dialog:separator{
+		text = "Denoising"
 	}
 
 	dialog:slider{
@@ -184,6 +247,24 @@ if dialog then
 		value = rpc.denoise_amount,
 		onchange = function()
 			rpc.denoise_amount = dialog.data["denoise_amount"]
+			instant_preview()
+		end
+	}
+
+	dialog:separator{
+		text = "Palette limiting"
+	}
+
+	dialog:file{
+		id = "palette_path",
+		label = "Palette",
+		title = "Load Palette",
+		open = true,
+		filename = app.fs.fileName(rpc.palette_path),
+		basepath = app.fs.filePath(rpc.palette_path),
+		--entry = true,
+		onchange = function()
+			rpc.palette_path = dialog.data["palette_path"]
 			instant_preview()
 		end
 	}
