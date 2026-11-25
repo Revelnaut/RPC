@@ -3,9 +3,10 @@ if revelnauts_pixel_converter == nil then
 		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 		width = 200,
 		height = 200,
-		
+
+		color_limit = 0,
 		denoise_upscale = 2,
-		denoise_amount = 2,
+		denoise_amount = 3,
 		
 		color_closeness = "rgb",
 
@@ -56,6 +57,11 @@ local function apply_effect()
 			function()
 				-- Check if sprite is already smaller than the resulting sprite would be and omit initial resize and despeckle steps
 
+				app.command.ChangePixelFormat {
+					ui = false,
+					format = "rgb"
+				}
+				
 				if rpc.denoise_amount > 0 then
 					app.command.SpriteSize{
 						ui = false,
@@ -79,6 +85,27 @@ local function apply_effect()
 					method = "bilinear"
 				}
 
+				if rpc.color_limit > 0 then
+					app.command.ColorQuantization {
+						ui = false,
+						withAlpha = false,
+						maxColors = rpc.color_limit,
+						algorithm = "octree"
+					}
+
+					app.command.ChangePixelFormat{
+						ui = false,
+						format = "indexed",
+						rgbmap = "octree",
+						fitCriteria = "rgb"
+					}
+
+					app.command.ChangePixelFormat {
+						ui = false,
+						format = "rgb"
+					}
+				end
+
 				app.command.LoadPalette{
 					ui = false,
 					filename = rpc.palette_path
@@ -89,6 +116,11 @@ local function apply_effect()
 					format = "indexed",
 					rgbmap = "octree",
 					fitCriteria = rpc.color_closeness
+				}
+
+				app.command.ChangePixelFormat {
+					ui = false,
+					format = "rgb"
 				}
 
 				effect_applied = true
@@ -162,6 +194,18 @@ if dialog then
 		value = rpc.denoise_amount,
 		onchange = function()
 			rpc.denoise_amount = dialog.data["denoise_amount"]
+			instant_preview()
+		end
+	}
+
+	dialog:slider{
+		id = "color_limit",
+		label = "Color Limit",
+		min = 0,
+		max = 256,
+		value = rpc.color_limit,
+		onchange = function()
+			rpc.color_limit = dialog.data["color_limit"]
 			instant_preview()
 		end
 	}
