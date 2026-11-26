@@ -19,7 +19,7 @@ if revelnauts_pixel_converter[app.sprite.id] == nil then
 		
 		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 		color_limit = 0,
-		color_closeness = "cielab",
+		color_closeness = "default",
 
 		preview = true,
 		preview_delay_ms = 300
@@ -73,6 +73,8 @@ function apply_effect()
 	if validate_parameters() then
 		app.transaction(
 			function()
+				app.range.colors = {}
+
 				app.command.ChangePixelFormat {
 					ui = false,
 					format = "rgb"
@@ -443,7 +445,7 @@ if dialog then
 		label = "Color Best Fit Criteria",
 		option = rpc.color_closeness,
 		options = {
-			"euclidean",
+			"default",
 			"rgb",
 			"linearizedRGB",
 			"ciexyz",
