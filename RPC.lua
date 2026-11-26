@@ -1,8 +1,9 @@
 -- Define the global revelnauts_pixel_converter container variable where the plugin state is retained while Aseprite is open
 if revelnauts_pixel_converter == nil then
 	revelnauts_pixel_converter = {
-		width = 200,
-		height = 200,
+		width = app.sprite.width,
+		height = app.sprite.height,
+		lock_ratio = true,
 		tiled_mode = "none",
 
 		hue = 0,
@@ -186,6 +187,11 @@ function validate_parameters()
 	if Palette{fromFile = rpc.palette_path} == nil then
 		return false
 	end
+
+	if rpc.width >= original_width and rpc.height >= original_height then
+		return false
+	end
+
 	return true
 end
 
@@ -231,7 +237,7 @@ if dialog then
 
 	dialog:number{
 		id = "width",
-		label = "Size",
+		label = "Size (pixels)",
 		text = tostring(rpc.width),
 		hexpand = false,
 		onchange = function()
@@ -247,6 +253,15 @@ if dialog then
 		onchange = function()
 			rpc.height = dialog.data["height"]
 			preview()
+		end
+	}
+
+	dialog:check{
+		id = "lock_ratio",
+		label = "Lock Ratio",
+		selected = rpc.lock_ratio,
+		onclick = function()
+			rpc.lock_ratio = dialog.data["lock_ratio"]
 		end
 	}
 
