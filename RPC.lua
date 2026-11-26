@@ -17,7 +17,7 @@ if revelnauts_pixel_converter == nil then
 		color_closeness = "cielab",
 
 		preview = true,
-		preview_delay_ms = 200
+		preview_delay_ms = 300
 	}
 end
 
@@ -33,6 +33,10 @@ local effect_accepted = false
 
 -- Use a Timer to delay applying the effect for preview so the dialog runs smoothly
 local preview_timer = nil
+
+local original_width = app.sprite.width
+local original_height = app.sprite.height
+local original_tiled_mode = app.preferences.document(app.sprite).tiled.mode
 
 -----------------------------
 -- Declare local functions --
@@ -148,6 +152,9 @@ function cancel_effect()
 	-- Undo previous effect if it has already been applied
 	if effect_applied == true then
 		app.command.Undo()
+		app.command.TiledMode{
+			axis = original_tiled_mode
+		}
 	end
 	effect_applied = false
 	app.command.FitScreen()
