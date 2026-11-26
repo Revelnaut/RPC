@@ -208,7 +208,7 @@ function validate_parameters()
 		return false
 	end
 
-	if rpc.width >= original_width and rpc.height >= original_height then
+	if rpc.width > original_width and rpc.height > original_height then
 		return false
 	end
 
