@@ -16,7 +16,8 @@ if revelnauts_pixel_converter == nil then
 		color_limit = 0,
 		color_closeness = "cielab",
 
-		instant_preview = true
+		preview = true,
+		preview_delay_ms = 200
 	}
 end
 
@@ -30,12 +31,15 @@ local effect_applied = false
 -- Tracks if OK has been pressed and we want to keep the changes.
 local effect_accepted = false
 
+-- Use a Timer to delay applying the effect for preview so the dialog runs smoothly
+local preview_timer = nil
+
 -----------------------------
 -- Declare local functions --
 -----------------------------
 
 local validate_parameters
-local instant_preview
+local preview
 local apply_effect
 local cancel_effect
 
@@ -156,9 +160,27 @@ function validate_parameters()
 	return true
 end
 
-function instant_preview()
-	if rpc.instant_preview == true then
-		apply_effect()
+function preview(wait)
+	-- print(wait)
+	if wait == nil then
+		wait = true
+	end
+	if rpc.preview == true then
+		if preview_timer ~= nil then
+			preview_timer:stop()
+		end
+		if wait == true then
+			preview_timer = Timer{
+				interval = rpc.preview_delay_ms / 1000.0,
+				ontick = function()
+					apply_effect()
+					preview_timer:stop()
+				end
+			}
+			preview_timer:start()
+		else
+			apply_effect()
+		end
 	end
 end
 
@@ -185,7 +207,7 @@ if dialog then
 		hexpand = false,
 		onchange = function()
 			rpc.width = dialog.data["width"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -195,7 +217,7 @@ if dialog then
 		hexpand = false,
 		onchange = function()
 			rpc.height = dialog.data["height"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -211,7 +233,7 @@ if dialog then
 		},
 		onchange = function()
 			rpc.tiled_mode = dialog.data["tiled_mode"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -227,7 +249,7 @@ if dialog then
 		value = rpc.hue,
 		onchange = function()
 			rpc.hue = dialog.data["hue"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -239,7 +261,7 @@ if dialog then
 		value = rpc.saturation,
 		onchange = function()
 			rpc.saturation = dialog.data["saturation"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -251,7 +273,7 @@ if dialog then
 		value = rpc.value,
 		onchange = function()
 			rpc.value = dialog.data["value"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -267,7 +289,7 @@ if dialog then
 		value = rpc.denoise_upscale,
 		onchange = function()
 			rpc.denoise_upscale = dialog.data["denoise_upscale"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -279,7 +301,7 @@ if dialog then
 		value = rpc.denoise_amount,
 		onchange = function()
 			rpc.denoise_amount = dialog.data["denoise_amount"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -297,7 +319,7 @@ if dialog then
 		--entry = true,
 		onchange = function()
 			rpc.palette_path = dialog.data["palette_path"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -309,7 +331,7 @@ if dialog then
 		value = rpc.color_limit,
 		onchange = function()
 			rpc.color_limit = dialog.data["color_limit"]
-			instant_preview()
+			preview()
 		end
 	}
 
@@ -326,23 +348,34 @@ if dialog then
 		},
 		onchange = function()
 			rpc.color_closeness = dialog.data["color_closeness"]
-			instant_preview()
+			preview()
 		end
 	}
 
 	dialog:separator{}
 
 	dialog:check{
-		id = "instant_preview",
+		id = "preview",
 		label = "Preview",
-		selected = rpc.instant_preview,
+		selected = rpc.preview,
 		onclick = function()
-			rpc.instant_preview = dialog.data["instant_preview"]
-			instant_preview()
-
-			if rpc.instant_preview == false then
+			rpc.preview = dialog.data["preview"]
+			if rpc.preview then
+				preview(false)
+			else
 				cancel_effect()
 			end
+		end
+	}
+
+	dialog:slider{
+		id = "preview_delay_ms",
+		label = "Preview Delay (ms)",
+		min = 10,
+		max = 1000,
+		value = rpc.preview_delay_ms,
+		onchange = function()
+			rpc.preview_delay_ms = dialog.data["preview_delay_ms"]
 		end
 	}
 
@@ -370,7 +403,8 @@ if dialog then
 		text = "Close"
 	}
 
-	instant_preview()
+	-- Don't wait for the delay time for the first generated preview
+	preview(false)
 
 	dialog:show{}
 	
