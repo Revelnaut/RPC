@@ -1,6 +1,10 @@
 -- Define the global revelnauts_pixel_converter container variable where the plugin state is retained while Aseprite is open
 if revelnauts_pixel_converter == nil then
-	revelnauts_pixel_converter = {
+	revelnauts_pixel_converter = {}
+end
+
+if revelnauts_pixel_converter[app.sprite.id] == nil then
+	revelnauts_pixel_converter[app.sprite.id] = {
 		width = app.sprite.width,
 		height = app.sprite.height,
 		lock_ratio = true,
@@ -28,7 +32,7 @@ local BLUR_AMOUNT_MIN <const> = 0
 local BLUR_AMOUNT_MAX <const> = 4
 
 -- Create short alias for convenience
-local rpc = revelnauts_pixel_converter
+local rpc = revelnauts_pixel_converter[app.sprite.id]
 
 -- Track if the effect has been applied.
 -- Used to check if we need to undo changes in instant preview mode.
