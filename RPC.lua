@@ -5,8 +5,8 @@ end
 
 if revelnauts_pixel_converter[app.sprite.id] == nil then
 	revelnauts_pixel_converter[app.sprite.id] = {
-		width = app.sprite.width,
-		height = app.sprite.height,
+		width = 0, -- width and height are set to default values below with set_width and set_height
+		height = 0,
 		lock_ratio = true,
 		tiled_mode = "none",
 
@@ -30,6 +30,8 @@ local DOWNSAMPLE_QUALITY_MIN <const> = 0
 local DOWNSAMPLE_QUALITY_MAX <const> = 5
 local BLUR_AMOUNT_MIN <const> = 0
 local BLUR_AMOUNT_MAX <const> = 4
+local DEFAULT_WIDTH <const> = 64
+local DEFAULT_HEIGHT <const> = 64
 
 -- Create short alias for convenience
 local rpc = revelnauts_pixel_converter[app.sprite.id]
@@ -58,6 +60,8 @@ local preview
 local apply_effect
 local cancel_effect
 local update_dialog_size_fields
+local set_width
+local set_height
 
 ----------------------------
 -- Define local functions --
@@ -236,9 +240,32 @@ function update_dialog_size_fields(dialog)
 	}
 end
 
---------------------
--- Create dialog  --
---------------------
+function set_width(width)
+	rpc.width = width
+	if rpc.lock_ratio then
+		rpc.height = math.floor(rpc.width / original_aspect_ratio)
+	end
+end
+
+function set_height(height)
+	rpc.height = height
+	if rpc.lock_ratio then
+		rpc.width = math.floor(rpc.height * original_aspect_ratio)
+	end
+end
+
+------------------------
+-- Begin main script  --
+------------------------
+
+-- Initialize width with the set_width function so that it also automatically sets height if aspect ratio is locked
+if rpc.width == 0 then
+	set_width(64)
+end
+
+if rpc.height == 0 then
+	set_height(64)
+end
 
 local dialog = Dialog{
 	title = "Revelnaut's Pixel Converter",
@@ -258,10 +285,7 @@ if dialog then
 		text = tostring(rpc.width),
 		hexpand = false,
 		onchange = function()
-			rpc.width = dialog.data["width"]
-			if rpc.lock_ratio then
-				rpc.height = math.floor(rpc.width / original_aspect_ratio)
-			end
+			set_width(dialog.data["width"])
 			update_dialog_size_fields(dialog)
 			preview()
 		end
@@ -272,10 +296,7 @@ if dialog then
 		text = tostring(rpc.height),
 		hexpand = false,
 		onchange = function()
-			rpc.height = dialog.data["height"]
-			if rpc.lock_ratio then
-				rpc.width = math.floor(rpc.height * original_aspect_ratio)
-			end
+			set_height(dialog.data["height"])
 			update_dialog_size_fields(dialog)
 			preview()
 		end
