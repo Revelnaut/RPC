@@ -13,7 +13,7 @@ if revelnauts_pixel_converter == nil then
 		
 		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 		color_limit = 0,
-		color_closeness = "rgb",
+		color_closeness = "cielab",
 
 		instant_preview = true
 	}
@@ -322,6 +322,7 @@ if dialog then
 	}
 
 	dialog:button{
+		focus = true,
 		text = "OK",
 		onclick = function()
 			effect_accepted = true
@@ -331,7 +332,6 @@ if dialog then
 	}
 
 	dialog:button{
-		focus = true,
 		text = "Apply",
 		onclick = function()
 			apply_effect()
