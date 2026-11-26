@@ -1,3 +1,4 @@
+-- Define the global revelnauts_pixel_converter container variable where the plugin state is retained while Aseprite is open
 if revelnauts_pixel_converter == nil then
 	revelnauts_pixel_converter = {
 		width = 200,
@@ -19,32 +20,30 @@ if revelnauts_pixel_converter == nil then
 	}
 end
 
+-- Create short alias for convenience
 local rpc = revelnauts_pixel_converter
+
+-- Track if the effect has been applied.
+-- Used to check if we need to undo changes in instant preview mode.
 local effect_applied = false
+
+-- Tracks if OK has been pressed and we want to keep the changes.
 local effect_accepted = false
 
-local function validate_parameters()
-	if Palette{fromFile = rpc.palette_path} == nil then
-		return false
-	end
-	return true
-end
+-----------------------------
+-- Declare local functions --
+-----------------------------
 
-local dialog = Dialog{
-	title = "Revelnaut's Pixel Converter",
-	resizable = true
-}
+local validate_parameters
+local instant_preview
+local apply_effect
+local cancel_effect
 
-local function cancel_effect()
-	-- Undo previous effect if it has already been applied
-	if effect_applied == true then
-		app.command.Undo()
-	end
-	effect_applied = false
-	app.command.FitScreen()
-end
+----------------------------
+-- Define local functions --
+----------------------------
 
-local function apply_effect()
+function apply_effect()
 	cancel_effect()
 
 	if validate_parameters() then
@@ -141,11 +140,37 @@ local function apply_effect()
 	end
 end
 
-local function instant_preview()
+function cancel_effect()
+	-- Undo previous effect if it has already been applied
+	if effect_applied == true then
+		app.command.Undo()
+	end
+	effect_applied = false
+	app.command.FitScreen()
+end
+
+function validate_parameters()
+	if Palette{fromFile = rpc.palette_path} == nil then
+		return false
+	end
+	return true
+end
+
+function instant_preview()
 	if rpc.instant_preview == true then
 		apply_effect()
 	end
 end
+
+--------------------
+-- Create dialog  --
+--------------------
+
+local dialog = Dialog{
+	title = "Revelnaut's Pixel Converter",
+	resizable = true
+}
+
 
 if dialog then
 
