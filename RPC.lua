@@ -46,6 +46,7 @@ local preview_timer = nil
 
 local original_width = app.sprite.width
 local original_height = app.sprite.height
+local original_aspect_ratio = original_width / original_height
 local original_tiled_mode = app.preferences.document(app.sprite).tiled.mode
 
 -----------------------------
@@ -56,6 +57,7 @@ local validate_parameters
 local preview
 local apply_effect
 local cancel_effect
+local update_dialog_size_fields
 
 ----------------------------
 -- Define local functions --
@@ -223,6 +225,17 @@ function preview(wait)
 	end
 end
 
+function update_dialog_size_fields(dialog)
+	dialog:modify{
+		id = "width",
+		text = tostring(rpc.width)
+	}
+	dialog:modify{
+		id = "height",
+		text = tostring(rpc.height)
+	}
+end
+
 --------------------
 -- Create dialog  --
 --------------------
@@ -246,6 +259,10 @@ if dialog then
 		hexpand = false,
 		onchange = function()
 			rpc.width = dialog.data["width"]
+			if rpc.lock_ratio then
+				rpc.height = math.floor(rpc.width / original_aspect_ratio)
+			end
+			update_dialog_size_fields(dialog)
 			preview()
 		end
 	}
@@ -256,6 +273,10 @@ if dialog then
 		hexpand = false,
 		onchange = function()
 			rpc.height = dialog.data["height"]
+			if rpc.lock_ratio then
+				rpc.width = math.floor(rpc.height * original_aspect_ratio)
+			end
+			update_dialog_size_fields(dialog)
 			preview()
 		end
 	}
@@ -266,6 +287,11 @@ if dialog then
 		selected = rpc.lock_ratio,
 		onclick = function()
 			rpc.lock_ratio = dialog.data["lock_ratio"]
+			if rpc.lock_ratio then
+				rpc.height = math.floor(rpc.width / original_aspect_ratio)
+			end
+			update_dialog_size_fields(dialog)
+			preview(false)
 		end
 	}
 
