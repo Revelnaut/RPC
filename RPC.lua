@@ -160,6 +160,14 @@ function apply_effect()
 					ui = false,
 					filename = rpc.palette_path
 				}
+				
+				-- Add a transparecy entry as the first color in the palette
+				-- TODO: Make sure this works with loaded image sequences
+				app.range.colors = { 0 }
+				app.command.CopyColors{
+					before = 0
+				}
+				app.sprite.palettes[1]:setColor(0, Color(0, 0, 0, 0))
 
 				app.command.ChangePixelFormat{
 					ui = false,
