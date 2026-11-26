@@ -3,14 +3,14 @@ if revelnauts_pixel_converter == nil then
 	revelnauts_pixel_converter = {
 		width = 200,
 		height = 200,
-		tiled_mode = "both",
+		tiled_mode = "none",
 
 		hue = 0,
 		saturation = 0,
 		value = 0,
 
-		denoise_upscale = 2,
-		denoise_amount = 3,
+		downsampling_quality = 2,
+		blur_amount = 0,
 		
 		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 		color_limit = 0,
@@ -20,6 +20,11 @@ if revelnauts_pixel_converter == nil then
 		preview_delay_ms = 300
 	}
 end
+
+local DOWNSAMPLE_QUALITY_MIN <const> = 0
+local DOWNSAMPLE_QUALITY_MAX <const> = 5
+local BLUR_AMOUNT_MIN <const> = 0
+local BLUR_AMOUNT_MAX <const> = 4
 
 -- Create short alias for convenience
 local rpc = revelnauts_pixel_converter
@@ -57,8 +62,6 @@ function apply_effect()
 	if validate_parameters() then
 		app.transaction(
 			function()
-				-- Check if sprite is already smaller than the resulting sprite would be and omit initial resize and despeckle steps
-
 				app.command.ChangePixelFormat {
 					ui = false,
 					format = "rgb"
@@ -75,30 +78,49 @@ function apply_effect()
 				app.command.TiledMode{
 					axis = rpc.tiled_mode
 				}
+				
+				-- The downsampling stage is repeated depending on the quality chosen. Example:
+				-- chosen downsampling quality is 4 and chosen width is 100, the image will be resized as follows:
+				-- width -> 800
+				-- width -> 400
+				-- width -> 200
+				-- width -> 100
 
-				if rpc.denoise_amount > 0 then
-					app.command.SpriteSize{
-						ui = false,
-						width = rpc.denoise_upscale * rpc.width,
-						height = rpc.denoise_upscale * rpc.height,
-						method = "bilinear"
-					}
+				if rpc.downsampling_quality > 0 then
+					local iteration = 0
+					while iteration < rpc.downsampling_quality do
+						local power = rpc.downsampling_quality - (iteration + 1)
+						local iteration_width = rpc.width * (2 ^ power)
+						local iteration_height = rpc.height * (2 ^ power)
+						
+						if iteration_width < original_width and iteration_height < original_height then
+							app.command.SpriteSize{
+								ui = false,
+								width = iteration_width,
+								height = iteration_height,
+								method = "bilinear"
+							}
+						end
 
-					app.command.Despeckle{
-						ui = false,
-						width = rpc.denoise_amount,
-						height = rpc.denoise_amount,
-						tiledMode = rpc.tiled_mode
-					}
-				end
-
-				-- Only need to do another resize if using upscaling
-				if rpc.denoise_upscale > 1 then
+						iteration = iteration + 1
+						
+						if iteration == 1 then
+							if rpc.blur_amount > 0 then
+								app.command.Despeckle{
+									ui = false,
+									width = 1 + rpc.blur_amount,
+									height = 1 + rpc.blur_amount,
+									tiledMode = rpc.tiled_mode
+								}
+							end
+						end
+					end
+				else
 					app.command.SpriteSize{
 						ui = false,
 						width = rpc.width,
 						height = rpc.height,
-						method = "bilinear"
+						method = "nearest"
 					}
 				end
 
@@ -289,25 +311,25 @@ if dialog then
 	}
 
 	dialog:slider{
-		id = "denoise_upscale",
-		label = "Denoise Upscaling",
-		min = 1,
-		max = 3,
-		value = rpc.denoise_upscale,
+		id = "downsampling_quality",
+		label = "Downsampling Quality",
+		min = DOWNSAMPLE_QUALITY_MIN,
+		max = DOWNSAMPLE_QUALITY_MAX,
+		value = rpc.downsampling_quality,
 		onchange = function()
-			rpc.denoise_upscale = dialog.data["denoise_upscale"]
+			rpc.downsampling_quality = dialog.data["downsampling_quality"]
 			preview()
 		end
 	}
 
 	dialog:slider{
-		id = "denoise_amount",
-		label = "Denoise Amount",
-		min = 1,
-		max = 8,
-		value = rpc.denoise_amount,
+		id = "blur_amount",
+		label = "Blur Amount",
+		min = BLUR_AMOUNT_MIN,
+		max = BLUR_AMOUNT_MAX,
+		value = rpc.blur_amount,
 		onchange = function()
-			rpc.denoise_amount = dialog.data["denoise_amount"]
+			rpc.blur_amount = dialog.data["blur_amount"]
 			preview()
 		end
 	}
