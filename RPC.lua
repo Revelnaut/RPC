@@ -68,6 +68,7 @@ local update_dialog_size_fields
 local set_width
 local set_height
 local blur_image
+local add_color_before_index
 
 ----------------------------
 -- Define local functions --
@@ -79,8 +80,6 @@ function apply_effect()
 	if validate_parameters() then
 		app.transaction(
 			function()
-				app.range.colors = {}
-
 				app.command.ChangePixelFormat {
 					ui = false,
 					format = "rgb"
@@ -181,11 +180,7 @@ function apply_effect()
 				
 				-- Add a transparecy entry as the first color in the palette
 				-- TODO: Make sure this works with loaded image sequences
-				app.range.colors = { 0 }
-				app.command.CopyColors{
-					before = 0
-				}
-				app.sprite.palettes[1]:setColor(0, Color(0, 0, 0, 0))
+				add_color_before_index(app.sprite.palettes[1], 0, Color(0, 0, 0, 0))
 
 				app.command.ChangePixelFormat{
 					ui = false,
@@ -307,6 +302,16 @@ function denoise_image(amount)
 			tiledMode = rpc.tiled_mode
 		}
 	end
+end
+
+function add_color_before_index(palette, index, color)
+	palette:resize(#palette + 1)
+	local i = #palette - 1
+	while i > index do
+		palette:setColor(i, palette:getColor(i - 1))
+		i = i - 1
+	end
+	palette:setColor(index, color)
 end
 
 ------------------------
