@@ -153,6 +153,27 @@ function apply_effect()
 					}
 				end
 
+				if rpc.color_limit > 0 then
+					app.command.ColorQuantization {
+						ui = false,
+						withAlpha = false,
+						maxColors = rpc.color_limit,
+						algorithm = "octree"
+					}
+
+					app.command.ChangePixelFormat{
+						ui = false,
+						format = "indexed",
+						rgbmap = "octree",
+						fitCriteria = "rgb"
+					}
+
+					app.command.ChangePixelFormat {
+						ui = false,
+						format = "rgb"
+					}
+				end
+
 				app.command.LoadPalette{
 					ui = false,
 					filename = rpc.palette_path
@@ -177,27 +198,6 @@ function apply_effect()
 					ui = false,
 					format = "rgb"
 				}
-
-				if rpc.color_limit > 0 then
-					app.command.ColorQuantization {
-						ui = false,
-						withAlpha = false,
-						maxColors = rpc.color_limit,
-						algorithm = "octree"
-					}
-
-					app.command.ChangePixelFormat{
-						ui = false,
-						format = "indexed",
-						rgbmap = "octree",
-						fitCriteria = "rgb"
-					}
-
-					app.command.ChangePixelFormat {
-						ui = false,
-						format = "rgb"
-					}
-				end
 
 				preview_applied = true
 
