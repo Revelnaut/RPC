@@ -14,8 +14,9 @@ if revelnauts_pixel_converter[app.sprite.id] == nil then
 		saturation = 0,
 		value = 0,
 
-		downsampling_quality = 3,
 		blur_amount = 0,
+		denoise_amount = 2,
+		downsampling_quality = 3,
 		
 		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 		color_limit = 0,
@@ -30,7 +31,10 @@ local DOWNSAMPLE_QUALITY_MIN <const> = 0
 local DOWNSAMPLE_QUALITY_MAX <const> = 6
 local BLUR_AMOUNT_MIN <const> = 0
 local BLUR_AMOUNT_MAX <const> = 6
-local BLUR_PASS_WIDTH <const> = 256
+local DENOISE_AMOUNT_MIN <const> = 0
+local DENOISE_AMOUNT_MAX <const> = 8
+
+local BLUR_PASS_WIDTH <const> = 512
 local DEFAULT_WIDTH <const> = 64
 local DEFAULT_HEIGHT <const> = 64
 
@@ -106,7 +110,7 @@ function apply_effect()
 				local processed_height = original_height
 
 				-- Blur pass
-				if rpc.blur_amount > 0 then
+				if rpc.blur_amount > 0 or rpc.denoise_amount then
 					processed_width = math.max(rpc.width, BLUR_PASS_WIDTH)
 					processed_width = math.min(processed_width, original_width)
 					processed_height = (processed_width / rpc.width) * rpc.height
@@ -117,6 +121,7 @@ function apply_effect()
 						method = "bilinear"
 					}
 					blur_image(rpc.blur_amount)
+					denoise_image(rpc.denoise_amount)
 				end
 
 				-- Downsampling pass
@@ -219,10 +224,6 @@ function validate_parameters()
 		return false
 	end
 
-	-- if rpc.width > original_width and rpc.height > original_height then
-	-- 	return false
-	-- end
-
 	return true
 end
 
@@ -295,14 +296,17 @@ function blur_image(amount)
 			fromResource = matrix
 		}
 	end
-	-- if rpc.blur_amount > 0 then
-	-- 	app.command.Despeckle{
-	-- 		ui = false,
-	-- 		width = 1 + amount,
-	-- 		height = 1 + amount,
-	-- 		tiledMode = rpc.tiled_mode
-	-- 	}
-	-- end
+end
+
+function denoise_image(amount)
+	if amount > 0 then
+		app.command.Despeckle{
+			ui = false,
+			width = 1 + amount,
+			height = 1 + amount,
+			tiledMode = rpc.tiled_mode
+		}
+	end
 end
 
 ------------------------
@@ -424,7 +428,7 @@ if dialog then
 	}
 
 	dialog:separator{
-		text = "Denoising"
+		text = "Resampling"
 	}
 
 	dialog:slider{
@@ -435,6 +439,18 @@ if dialog then
 		value = rpc.blur_amount,
 		onchange = function()
 			rpc.blur_amount = dialog.data["blur_amount"]
+			preview()
+		end
+	}
+
+	dialog:slider{
+		id = "denoise_amount",
+		label = "Denoise",
+		min = DENOISE_AMOUNT_MIN,
+		max = DENOISE_AMOUNT_MAX,
+		value = rpc.denoise_amount,
+		onchange = function()
+			rpc.denoise_amount = dialog.data["denoise_amount"]
 			preview()
 		end
 	}
