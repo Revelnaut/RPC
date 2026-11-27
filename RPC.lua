@@ -14,7 +14,7 @@ if revelnauts_pixel_converter[app.sprite.id] == nil then
 		saturation = 0,
 		value = 0,
 
-		downsampling_quality = 2,
+		downsampling_quality = 3,
 		blur_amount = 0,
 		
 		palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
@@ -27,9 +27,10 @@ if revelnauts_pixel_converter[app.sprite.id] == nil then
 end
 
 local DOWNSAMPLE_QUALITY_MIN <const> = 0
-local DOWNSAMPLE_QUALITY_MAX <const> = 5
+local DOWNSAMPLE_QUALITY_MAX <const> = 6
 local BLUR_AMOUNT_MIN <const> = 0
-local BLUR_AMOUNT_MAX <const> = 4
+local BLUR_AMOUNT_MAX <const> = 6
+local BLUR_PASS_WIDTH <const> = 256
 local DEFAULT_WIDTH <const> = 64
 local DEFAULT_HEIGHT <const> = 64
 
@@ -62,6 +63,7 @@ local cancel_effect
 local update_dialog_size_fields
 local set_width
 local set_height
+local blur_image
 
 ----------------------------
 -- Define local functions --
@@ -98,7 +100,26 @@ function apply_effect()
 				-- width -> 400
 				-- width -> 200
 				-- width -> 100
+				
+				-- If blurring is used, the size might change before getting to the downsampling pass
+				local processed_width = original_width
+				local processed_height = original_height
 
+				-- Blur pass
+				if rpc.blur_amount > 0 then
+					processed_width = math.max(rpc.width, BLUR_PASS_WIDTH)
+					processed_width = math.min(processed_width, original_width)
+					processed_height = (processed_width / rpc.width) * rpc.height
+					app.command.SpriteSize{
+						ui = false,
+						width = processed_width,
+						height = processed_height,
+						method = "bilinear"
+					}
+					blur_image(rpc.blur_amount)
+				end
+
+				-- Downsampling pass
 				if rpc.downsampling_quality > 0 then
 					local iteration = 0
 					while iteration < rpc.downsampling_quality do
@@ -106,7 +127,8 @@ function apply_effect()
 						local iteration_width = rpc.width * (2 ^ power)
 						local iteration_height = rpc.height * (2 ^ power)
 						
-						if iteration_width < original_width and iteration_height < original_height then
+						local max_width = original_width
+						if iteration_width < processed_width and iteration_height < processed_height then
 							app.command.SpriteSize{
 								ui = false,
 								width = iteration_width,
@@ -116,17 +138,6 @@ function apply_effect()
 						end
 
 						iteration = iteration + 1
-						
-						if iteration == 1 then
-							if rpc.blur_amount > 0 then
-								app.command.Despeckle{
-									ui = false,
-									width = 1 + rpc.blur_amount,
-									height = 1 + rpc.blur_amount,
-									tiledMode = rpc.tiled_mode
-								}
-							end
-						end
 					end
 				else
 					app.command.SpriteSize{
@@ -208,9 +219,9 @@ function validate_parameters()
 		return false
 	end
 
-	if rpc.width > original_width and rpc.height > original_height then
-		return false
-	end
+	-- if rpc.width > original_width and rpc.height > original_height then
+	-- 	return false
+	-- end
 
 	return true
 end
@@ -262,6 +273,36 @@ function set_height(height)
 	if rpc.lock_ratio then
 		rpc.width = math.floor(rpc.height * original_aspect_ratio)
 	end
+end
+
+function blur_image(amount)
+	if amount > 0 then
+		local matrix = "blur-3x3-hard"
+		if amount == 2 then
+			matrix = "blur-3x3"
+		elseif amount == 3 then
+			matrix = "blur-5x5"
+		elseif amount == 4 then
+			matrix = "blur-7x7"
+		elseif amount == 5 then
+			matrix = "blur-9x9"
+		elseif amount == 6 then
+			matrix = "blur-17x17"
+		end
+		app.command.ConvolutionMatrix{
+			ui = false,
+			tiledMode = rpc.tiled_mode,
+			fromResource = matrix
+		}
+	end
+	-- if rpc.blur_amount > 0 then
+	-- 	app.command.Despeckle{
+	-- 		ui = false,
+	-- 		width = 1 + amount,
+	-- 		height = 1 + amount,
+	-- 		tiledMode = rpc.tiled_mode
+	-- 	}
+	-- end
 end
 
 ------------------------
@@ -387,6 +428,18 @@ if dialog then
 	}
 
 	dialog:slider{
+		id = "blur_amount",
+		label = "Blur",
+		min = BLUR_AMOUNT_MIN,
+		max = BLUR_AMOUNT_MAX,
+		value = rpc.blur_amount,
+		onchange = function()
+			rpc.blur_amount = dialog.data["blur_amount"]
+			preview()
+		end
+	}
+
+	dialog:slider{
 		id = "downsampling_quality",
 		label = "Downsampling Quality",
 		min = DOWNSAMPLE_QUALITY_MIN,
@@ -394,18 +447,6 @@ if dialog then
 		value = rpc.downsampling_quality,
 		onchange = function()
 			rpc.downsampling_quality = dialog.data["downsampling_quality"]
-			preview()
-		end
-	}
-
-	dialog:slider{
-		id = "blur_amount",
-		label = "Blur Amount",
-		min = BLUR_AMOUNT_MIN,
-		max = BLUR_AMOUNT_MAX,
-		value = rpc.blur_amount,
-		onchange = function()
-			rpc.blur_amount = dialog.data["blur_amount"]
 			preview()
 		end
 	}
@@ -514,7 +555,9 @@ if dialog then
 	-- Don't wait for the delay time for the first generated preview
 	preview(false)
 
-	dialog:show{}
+	dialog:show{
+		hand = true
+	}
 	
 	if effect_applied == false then
 		cancel_effect()
