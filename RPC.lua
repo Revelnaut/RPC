@@ -23,6 +23,7 @@ if revelnauts_pixel_converter[app.sprite.id] == nil then
 		color_closeness = "default",
 
 		preview = true,
+		fit_on_screen = true,
 		preview_delay_ms = 300
 	}
 end
@@ -69,6 +70,8 @@ local set_width
 local set_height
 local blur_image
 local add_color_before_index
+local autofit
+local set_tiled_mode_view
 
 ----------------------------
 -- Define local functions --
@@ -93,9 +96,7 @@ function apply_effect()
 					value = rpc.value
 				}
 
-				app.command.TiledMode{
-					axis = rpc.tiled_mode
-				}
+				set_tiled_mode_view(rpc.tiled_mode)
 				
 				-- The downsampling stage is repeated depending on the quality chosen. Example:
 				-- chosen downsampling quality is 4 and chosen width is 100, the image will be resized as follows:
@@ -195,8 +196,6 @@ function apply_effect()
 				}
 
 				preview_applied = true
-
-				app.command.FitScreen()
 			end
 		)
 	end
@@ -206,12 +205,8 @@ function cancel_effect()
 	-- Undo previous effect if it has already been applied
 	if preview_applied == true then
 		app.command.Undo()
-		app.command.TiledMode{
-			axis = original_tiled_mode
-		}
 	end
 	preview_applied = false
-	app.command.FitScreen()
 end
 
 function validate_parameters()
@@ -222,7 +217,7 @@ function validate_parameters()
 	return true
 end
 
-function preview(wait)
+function preview(wait, oncompletion)
 	-- print(wait)
 	if wait == nil then
 		wait = true
@@ -237,6 +232,9 @@ function preview(wait)
 				ontick = function()
 					apply_effect()
 					preview_timer:stop()
+					if oncompletion then
+						oncompletion()
+					end
 				end
 			}
 			preview_timer:start()
@@ -314,6 +312,20 @@ function add_color_before_index(palette, index, color)
 	palette:setColor(index, color)
 end
 
+function autofit()
+	if rpc.fit_on_screen then
+		app.command.FitScreen()
+	end
+end
+
+function set_tiled_mode_view(mode)
+	if mode ~= app.preferences.document(app.sprite).tiled.mode then
+		app.command.TiledMode{
+			axis = mode
+		}
+	end
+end
+
 ------------------------
 -- Begin main script  --
 ------------------------
@@ -347,7 +359,9 @@ if dialog then
 		onchange = function()
 			set_width(dialog.data["width"])
 			update_dialog_size_fields(dialog)
-			preview()
+			preview(true, function()
+				autofit()
+			end)
 		end
 	}
 
@@ -358,7 +372,9 @@ if dialog then
 		onchange = function()
 			set_height(dialog.data["height"])
 			update_dialog_size_fields(dialog)
-			preview()
+			preview(true, function()
+				autofit()
+			end)
 		end
 	}
 
@@ -388,7 +404,9 @@ if dialog then
 		},
 		onchange = function()
 			rpc.tiled_mode = dialog.data["tiled_mode"]
-			preview()
+			preview(true, function()
+				autofit()
+			end)
 		end
 	}
 
@@ -532,6 +550,18 @@ if dialog then
 			else
 				cancel_effect()
 			end
+			autofit()
+		end
+	}
+
+	dialog:check{
+		id = "fit_on_screen",
+		label = "Autofit On Resize",
+		selected = rpc.fit_on_screen,
+		onclick = function()
+			rpc.fit_on_screen = dialog.data["fit_on_screen"]
+			--preview(false)
+			autofit()
 		end
 	}
 
@@ -575,6 +605,7 @@ if dialog then
 
 	-- Don't wait for the delay time for the first generated preview
 	preview(false)
+	autofit()
 
 	dialog:show{
 		hand = true
@@ -583,6 +614,9 @@ if dialog then
 	if effect_applied == false then
 		cancel_effect()
 	end
+	
+	set_tiled_mode_view(original_tiled_mode)
+	autofit()
 else
 	apply_effect()
 end
