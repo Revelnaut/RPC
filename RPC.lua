@@ -38,10 +38,10 @@ local rpc = revelnauts_pixel_converter[app.sprite.id]
 
 -- Track if the effect has been applied.
 -- Used to check if we need to undo changes in instant preview mode.
-local effect_applied = false
+local preview_applied = false
 
--- Tracks if OK has been pressed and we want to keep the changes.
-local effect_accepted = false
+-- Tracks if OK or Apply has been pressed and we want to keep the changes.
+local effect_applied = false
 
 -- Use a Timer to delay applying the effect for preview so the dialog runs smoothly
 local preview_timer = nil
@@ -137,27 +137,6 @@ function apply_effect()
 					}
 				end
 
-				if rpc.color_limit > 0 then
-					app.command.ColorQuantization {
-						ui = false,
-						withAlpha = false,
-						maxColors = rpc.color_limit,
-						algorithm = "octree"
-					}
-
-					app.command.ChangePixelFormat{
-						ui = false,
-						format = "indexed",
-						rgbmap = "octree",
-						fitCriteria = "rgb"
-					}
-
-					app.command.ChangePixelFormat {
-						ui = false,
-						format = "rgb"
-					}
-				end
-
 				app.command.LoadPalette{
 					ui = false,
 					filename = rpc.palette_path
@@ -183,7 +162,28 @@ function apply_effect()
 					format = "rgb"
 				}
 
-				effect_applied = true
+				if rpc.color_limit > 0 then
+					app.command.ColorQuantization {
+						ui = false,
+						withAlpha = false,
+						maxColors = rpc.color_limit,
+						algorithm = "octree"
+					}
+
+					app.command.ChangePixelFormat{
+						ui = false,
+						format = "indexed",
+						rgbmap = "octree",
+						fitCriteria = "rgb"
+					}
+
+					app.command.ChangePixelFormat {
+						ui = false,
+						format = "rgb"
+					}
+				end
+
+				preview_applied = true
 
 				app.command.FitScreen()
 			end
@@ -193,13 +193,13 @@ end
 
 function cancel_effect()
 	-- Undo previous effect if it has already been applied
-	if effect_applied == true then
+	if preview_applied == true then
 		app.command.Undo()
 		app.command.TiledMode{
 			axis = original_tiled_mode
 		}
 	end
-	effect_applied = false
+	preview_applied = false
 	app.command.FitScreen()
 end
 
@@ -488,8 +488,10 @@ if dialog then
 		focus = true,
 		text = "OK",
 		onclick = function()
-			effect_accepted = true
-			apply_effect()
+			if effect_applied == false and preview_applied == false then
+				apply_effect()
+			end
+			effect_applied = true
 			dialog:close()
 		end
 	}
@@ -497,10 +499,11 @@ if dialog then
 	dialog:button{
 		text = "Apply",
 		onclick = function()
+			effect_applied = true
 			apply_effect()
 
 			-- Setting this to false stops the effect from being canceled by changing the values
-			effect_applied = false
+			preview_applied = false
 		end
 	}
 
@@ -513,7 +516,7 @@ if dialog then
 
 	dialog:show{}
 	
-	if effect_accepted == false then
+	if effect_applied == false then
 		cancel_effect()
 	end
 else
