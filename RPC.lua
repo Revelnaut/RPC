@@ -10,6 +10,8 @@ if revelnauts_pixel_converter[app.sprite.id] == nil then
 		lock_ratio = true,
 		tiled_mode = "none",
 
+		brightness = 0,
+		contrast = 0,
 		hue = 0,
 		saturation = 0,
 		value = 0,
@@ -88,14 +90,6 @@ function apply_effect()
 					format = "rgb"
 				}
 
-				app.command.HueSaturation {
-					ui = false,
-					mode = "hsv",
-					hue = rpc.hue,
-					saturation = rpc.saturation,
-					value = rpc.value
-				}
-
 				set_tiled_mode_view(rpc.tiled_mode)
 				
 				-- The downsampling stage is repeated depending on the quality chosen. Example:
@@ -152,6 +146,20 @@ function apply_effect()
 						method = "nearest"
 					}
 				end
+
+				app.command.BrightnessContrast {
+					ui = false,
+					brightness = rpc.brightness,
+					contrast = rpc.contrast
+				}
+
+				app.command.HueSaturation {
+					ui = false,
+					mode = "hsv",
+					hue = rpc.hue,
+					saturation = rpc.saturation,
+					value = rpc.value
+				}
 
 				if rpc.color_limit > 0 then
 					app.command.ColorQuantization {
@@ -411,8 +419,34 @@ if dialog then
 	}
 
 	dialog:separator{
-		text = "HSV"
+		text = "Adjustments"
 	}
+
+	dialog:slider {
+		id = "brightness",
+		label = "Brightness",
+		min = -100,
+		max = 100,
+		value = rpc.brightness,
+		onchange = function()
+			rpc.brightness = dialog.data["brightness"]
+			preview()
+		end
+	}
+
+	dialog:slider {
+		id = "contrast",
+		label = "Contrast",
+		min = -100,
+		max = 100,
+		value = rpc.contrast,
+		onchange = function()
+			rpc.contrast = dialog.data["contrast"]
+			preview()
+		end
+	}
+
+	dialog:separator{}
 
 	dialog:slider {
 		id = "hue",
