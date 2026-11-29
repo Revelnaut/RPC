@@ -26,7 +26,7 @@ if revelnauts_pixel_converter[app.sprite.id] == nil then
 
 		preview = true,
 		fit_on_screen = true,
-		preview_delay_ms = 300
+		preview_delay_ms = 50
 	}
 end
 
