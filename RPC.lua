@@ -70,7 +70,6 @@ else
 	local original_width = app.sprite.width
 	local original_height = app.sprite.height
 	local original_aspect_ratio = original_width / original_height
-	local original_tiled_mode = app.preferences.document(app.sprite).tiled.mode
 
 	-----------------------------
 	-- Declare local functions --
@@ -86,8 +85,10 @@ else
 	local blur_image
 	local add_color_before_index
 	local autofit
-	local set_tiled_mode_view
 	local value_slider
+	local set_tiled_mode
+	local current_tiled_mode
+	local number_to_tiled_mode
 
 	----------------------------
 	-- Define local functions --
@@ -115,7 +116,7 @@ else
 						format = "rgb"
 					}
 
-					set_tiled_mode_view(rpc.tiled_mode)
+					set_tiled_mode(rpc.tiled_mode)
 					
 					-- The downsampling stage is repeated depending on the quality chosen. Example:
 					-- chosen downsampling quality is 4 and chosen width is 100, the image will be resized as follows:
@@ -270,7 +271,6 @@ else
 	end
 
 	function preview(wait, oncompletion)
-		-- print(wait)
 		if wait == nil then
 			wait = true
 		end
@@ -370,14 +370,6 @@ else
 		end
 	end
 
-	function set_tiled_mode_view(mode)
-		if mode ~= app.preferences.document(app.sprite).tiled.mode then
-			app.command.TiledMode{
-				axis = mode
-			}
-		end
-	end
-
 	function value_slider(_dialog, _id, _label, _min, _max)
 		_dialog:slider{
 			id = _id,
@@ -392,9 +384,31 @@ else
 		}
 	end
 
+	function set_tiled_mode(mode)
+		if mode ~= current_tiled_mode() then
+			app.command.TiledMode{
+				axis = mode
+			}
+		end
+	end
+
+	function number_to_tiled_mode(number)
+		if number == 1 then return "x" end
+		if number == 2 then return "y" end
+		if number == 3 then return "both" end
+		return "none"
+	end
+
+	function current_tiled_mode()
+		return number_to_tiled_mode(app.preferences.document(app.sprite).tiled.mode)
+	end
+
 	------------------------
 	-- Begin main script  --
 	------------------------
+
+	-- Fetch the original tiled mode so we can change back to it once the script is done
+	local original_tiled_mode = current_tiled_mode()
 
 	-- Initialize width with the set_width function so that it also automatically sets height if aspect ratio is locked
 	if rpc.width == 0 then
@@ -624,7 +638,7 @@ else
 			cancel_effect()
 		end
 		
-		set_tiled_mode_view(original_tiled_mode)
+		set_tiled_mode(original_tiled_mode)
 		autofit()
 	else
 		apply_effect()
