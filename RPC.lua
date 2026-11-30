@@ -27,7 +27,6 @@ else
 			denoise_amount = 2,
 			downsampling_quality = 3,
 			
-			palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 			color_limit = 0,
 			color_closeness = "default",
 			dither_amount = 0,
@@ -75,7 +74,6 @@ else
 	-- Declare local functions --
 	-----------------------------
 
-	local validate_parameters
 	local preview
 	local apply_effect
 	local cancel_effect
@@ -108,150 +106,151 @@ else
 			pattern = BrushPattern.TARGET,
 		}
 
-		if validate_parameters() then
-			app.transaction(
-				function()
-					app.command.ChangePixelFormat {
+		app.transaction(
+			function()
+				-- Grab the currently active palette. This will be used for color limiting-
+				local palette = Palette(app.sprite.palettes[1])
+
+				app.command.ChangePixelFormat {
+					ui = false,
+					format = "rgb"
+				}
+
+				set_tiled_mode(rpc.tiled_mode)
+				
+				-- The downsampling stage is repeated depending on the quality chosen. Example:
+				-- chosen downsampling quality is 4 and chosen width is 100, the image will be resized as follows:
+				-- width -> 800
+				-- width -> 400
+				-- width -> 200
+				-- width -> 100
+				
+				-- If blurring is used, the size might change before getting to the downsampling pass
+				local processed_width = original_width
+				local processed_height = original_height
+
+				-- Blur pass
+				if rpc.blur_amount > 0 or rpc.denoise_amount then
+					processed_width = math.max(rpc.width, BLUR_PASS_WIDTH)
+					processed_width = math.min(processed_width, original_width)
+					processed_height = (processed_width / rpc.width) * rpc.height
+					app.command.SpriteSize{
 						ui = false,
-						format = "rgb"
+						width = processed_width,
+						height = processed_height,
+						method = "bilinear"
 					}
+					blur_image(rpc.blur_amount)
+					denoise_image(rpc.denoise_amount)
+				end
 
-					set_tiled_mode(rpc.tiled_mode)
-					
-					-- The downsampling stage is repeated depending on the quality chosen. Example:
-					-- chosen downsampling quality is 4 and chosen width is 100, the image will be resized as follows:
-					-- width -> 800
-					-- width -> 400
-					-- width -> 200
-					-- width -> 100
-					
-					-- If blurring is used, the size might change before getting to the downsampling pass
-					local processed_width = original_width
-					local processed_height = original_height
-
-					-- Blur pass
-					if rpc.blur_amount > 0 or rpc.denoise_amount then
-						processed_width = math.max(rpc.width, BLUR_PASS_WIDTH)
-						processed_width = math.min(processed_width, original_width)
-						processed_height = (processed_width / rpc.width) * rpc.height
-						app.command.SpriteSize{
-							ui = false,
-							width = processed_width,
-							height = processed_height,
-							method = "bilinear"
-						}
-						blur_image(rpc.blur_amount)
-						denoise_image(rpc.denoise_amount)
-					end
-
-					-- Downsampling pass
-					if rpc.downsampling_quality > 0 then
-						local iteration = 0
-						while iteration < rpc.downsampling_quality do
-							local power = rpc.downsampling_quality - (iteration + 1)
-							local iteration_width = rpc.width * (2 ^ power)
-							local iteration_height = rpc.height * (2 ^ power)
-							
-							local max_width = original_width
-							if iteration_width < processed_width and iteration_height < processed_height then
-								app.command.SpriteSize{
-									ui = false,
-									width = iteration_width,
-									height = iteration_height,
-									method = "bilinear"
-								}
-							end
-
-							iteration = iteration + 1
+				-- Downsampling pass
+				if rpc.downsampling_quality > 0 then
+					local iteration = 0
+					while iteration < rpc.downsampling_quality do
+						local power = rpc.downsampling_quality - (iteration + 1)
+						local iteration_width = rpc.width * (2 ^ power)
+						local iteration_height = rpc.height * (2 ^ power)
+						
+						local max_width = original_width
+						if iteration_width < processed_width and iteration_height < processed_height then
+							app.command.SpriteSize{
+								ui = false,
+								width = iteration_width,
+								height = iteration_height,
+								method = "bilinear"
+							}
 						end
-					else
-						app.command.SpriteSize{
-							ui = false,
-							width = rpc.width,
-							height = rpc.height,
-							method = "nearest"
-						}
+
+						iteration = iteration + 1
 					end
-
-					app.command.BrightnessContrast {
+				else
+					app.command.SpriteSize{
 						ui = false,
-						brightness = rpc.brightness,
-						contrast = rpc.contrast
+						width = rpc.width,
+						height = rpc.height,
+						method = "nearest"
 					}
+				end
 
-					app.command.HueSaturation {
+				-- Adjustment pass
+				app.command.BrightnessContrast {
+					ui = false,
+					brightness = rpc.brightness,
+					contrast = rpc.contrast
+				}
+
+				app.command.HueSaturation {
+					ui = false,
+					mode = "hsv",
+					hue = rpc.hue,
+					saturation = rpc.saturation
+				}
+
+				-- Dithering pass
+				local dither_layer = app.sprite:newLayer()
+				if rpc.dither_mode == "bright" then
+					dither_layer.blendMode = BlendMode.ADDITION
+				elseif rpc.dither_mode == "dark" then
+					dither_layer.blendMode = BlendMode.SUBTRACT
+				else
+					dither_layer.blendMode = BlendMode.OVERLAY
+				end
+				dither_layer.opacity = rpc.dither_amount
+
+				app.useTool{
+					tool = "filled_rectangle",
+					points = { Point(0, 0), Point(app.sprite.width, app.sprite.height) },
+					ink = Ink.SIMPLE,
+					brush = dither_brush,
+					layer = dither_layer
+				}
+
+				app.sprite:flatten()
+
+				if rpc.color_limit > 0 then
+					app.command.ColorQuantization {
 						ui = false,
-						mode = "hsv",
-						hue = rpc.hue,
-						saturation = rpc.saturation
+						withAlpha = false,
+						maxColors = rpc.color_limit,
+						algorithm = "octree"
 					}
-
-					local dither_layer = app.sprite:newLayer()
-					if rpc.dither_mode == "bright" then
-						dither_layer.blendMode = BlendMode.ADDITION
-					elseif rpc.dither_mode == "dark" then
-						dither_layer.blendMode = BlendMode.SUBTRACT
-					else
-						dither_layer.blendMode = BlendMode.OVERLAY
-					end
-					dither_layer.opacity = rpc.dither_amount
-
-					app.useTool{
-						tool = "filled_rectangle",
-						points = { Point(0, 0), Point(app.sprite.width, app.sprite.height) },
-						ink = Ink.SIMPLE,
-						brush = dither_brush,
-						layer = dither_layer
-					}
-
-					app.sprite:flatten()
-
-					if rpc.color_limit > 0 then
-						app.command.ColorQuantization {
-							ui = false,
-							withAlpha = false,
-							maxColors = rpc.color_limit,
-							algorithm = "octree"
-						}
-
-						app.command.ChangePixelFormat{
-							ui = false,
-							format = "indexed",
-							rgbmap = "octree",
-							fitCriteria = "rgb"
-						}
-
-						app.command.ChangePixelFormat {
-							ui = false,
-							format = "rgb"
-						}
-					end
-
-					app.command.LoadPalette{
-						ui = false,
-						filename = rpc.palette_path
-					}
-					
-					-- Add a transparecy entry as the first color in the palette
-					-- TODO: Make sure this works with loaded image sequences
-					add_color_before_index(app.sprite.palettes[1], 0, Color(0, 0, 0, 0))
 
 					app.command.ChangePixelFormat{
 						ui = false,
 						format = "indexed",
 						rgbmap = "octree",
-						fitCriteria = rpc.color_closeness,
+						fitCriteria = "rgb"
 					}
 
 					app.command.ChangePixelFormat {
 						ui = false,
 						format = "rgb"
 					}
-
-					preview_applied = true
 				end
-			)
-		end
+
+				app.sprite:setPalette(palette)
+				
+				-- Add a transparecy entry as the first color in the palette
+				add_color_before_index(app.sprite.palettes[1], 0, Color(0, 0, 0, 0))
+
+				app.command.ChangePixelFormat{
+					ui = false,
+					format = "indexed",
+					rgbmap = "octree",
+					fitCriteria = rpc.color_closeness,
+				}
+
+				app.command.ChangePixelFormat {
+					ui = false,
+					format = "rgb"
+				}
+
+				app.sprite:setPalette(palette)
+
+				preview_applied = true
+			end
+		)
 	end
 
 	function cancel_effect()
@@ -260,14 +259,6 @@ else
 			app.command.Undo()
 		end
 		preview_applied = false
-	end
-
-	function validate_parameters()
-		if Palette{fromFile = rpc.palette_path} == nil then
-			return false
-		end
-
-		return true
 	end
 
 	function preview(wait, oncompletion)
@@ -509,20 +500,6 @@ else
 
 		dialog:separator{
 			text = "Palette limiting"
-		}
-
-		dialog:file{
-			id = "palette_path",
-			label = "Palette",
-			title = "Load Palette",
-			open = true,
-			filename = app.fs.fileName(rpc.palette_path),
-			basepath = app.fs.filePath(rpc.palette_path),
-			--entry = true,
-			onchange = function()
-				rpc.palette_path = dialog.data["palette_path"]
-				preview()
-			end
 		}
 
 		value_slider(dialog, "color_limit", "Color Limit", 0, 256)
