@@ -1,3 +1,46 @@
+-- function print_r (t, fd)
+--     -- fd = fd or io.stdout
+--     -- local function print(str)
+--     --    str = str or ""
+--     --    fd:write(str.."\n")
+--     -- end
+--     local print_r_cache={}
+--     local function sub_print_r(t,indent)
+--         if (print_r_cache[tostring(t)]) then
+--             print(indent.."*"..tostring(t))
+--         else
+--             print_r_cache[tostring(t)]=true
+--             if (type(t)=="table") then
+--                 for pos,val in pairs(t) do
+--                     if (type(val)=="table") then
+--                         print(indent.."["..pos.."] => "..tostring(t).." {")
+--                         sub_print_r(val,indent..string.rep(" ",string.len(pos)+8))
+--                         print(indent..string.rep(" ",string.len(pos)+6).."}")
+--                     elseif (type(val)=="string") then
+--                         print(indent.."["..pos..'] => "'..val..'"')
+--                     else
+--                         print(indent.."["..pos.."] => "..tostring(val))
+--                     end
+--                 end
+--             else
+--                 print(indent..tostring(t))
+--             end
+--         end
+--     end
+--     if (type(t)=="table") then
+--         print(tostring(t).." {")
+--         sub_print_r(t,"  ")
+--         print("}")
+--     else
+--         sub_print_r(t,"  ")
+--     end
+--     print()
+-- end
+
+-- print(BlendMode["MULTIPLY"])
+-- print("---")
+-- print_r(BlendMode)
+
 -- Only execute the script if a sprite is available
 if app.sprite == nil then
 	app.alert{
@@ -31,6 +74,8 @@ else
 			palette_path = app.fs.joinPath(app.fs.userConfigPath, "palettes", "default.ase"),
 			color_limit = 0,
 			color_closeness = "default",
+			dither_amount = 0,
+			dither_blend_mode = BlendMode.OVERLAY,
 
 			preview = true,
 			fit_on_screen = true,
@@ -44,6 +89,8 @@ else
 	local BLUR_AMOUNT_MAX <const> = 6
 	local DENOISE_AMOUNT_MIN <const> = 0
 	local DENOISE_AMOUNT_MAX <const> = 8
+	local DITHER_AMOUNT_MIN <const> = 0
+	local DITHER_AMOUNT_MAX <const> = 64
 
 	local BLUR_PASS_WIDTH <const> = 512
 	local DEFAULT_WIDTH <const> = 64
@@ -51,6 +98,8 @@ else
 
 	-- Create short alias for convenience
 	local rpc = revelnauts_pixel_converter[app.sprite.id]
+	
+	local root_path = app.fs.joinPath(app.fs.userConfigPath, "scripts", "RPC")
 
 	-- Track if the effect has been applied.
 	-- Used to check if we need to undo changes in instant preview mode.
@@ -83,13 +132,25 @@ else
 	local autofit
 	local set_tiled_mode_view
 	local value_slider
+	local key_by_value
 
 	----------------------------
 	-- Define local functions --
 	----------------------------
 
+	-- Dithering
+	local dither_pattern_image = Image{
+		fromFile = app.fs.joinPath(root_path, "dither_matrices", "simple.png")
+	}
+
 	function apply_effect()
 		cancel_effect()
+
+		local dither_brush = Brush{
+			type = BrushType.IMAGE,
+			image = dither_pattern_image,
+			pattern = BrushPattern.TARGET,
+		}
 
 		if validate_parameters() then
 			app.transaction(
@@ -170,6 +231,20 @@ else
 						value = rpc.value
 					}
 
+					local dither_layer = app.sprite:newLayer()
+					dither_layer.blendMode = rpc.dither_blend_mode
+					dither_layer.opacity = rpc.dither_amount
+
+					app.useTool{
+						tool = "filled_rectangle",
+						points = { Point(0, 0), Point(app.sprite.width, app.sprite.height) },
+						ink = Ink.SIMPLE,
+						brush = dither_brush,
+						layer = dither_layer
+					}
+
+					app.sprite:flatten()
+
 					if rpc.color_limit > 0 then
 						app.command.ColorQuantization {
 							ui = false,
@@ -204,7 +279,7 @@ else
 						ui = false,
 						format = "indexed",
 						rgbmap = "octree",
-						fitCriteria = rpc.color_closeness
+						fitCriteria = rpc.color_closeness,
 					}
 
 					app.command.ChangePixelFormat {
@@ -357,6 +432,15 @@ else
 		}
 	end
 
+	function key_by_value(table, value)
+		for k, v in pairs(table) do
+			if v == value then
+				return k
+			end
+		end
+		return nil
+	end
+
 	------------------------
 	-- Begin main script  --
 	------------------------
@@ -499,6 +583,25 @@ else
 			end
 		}
 
+		value_slider(dialog, "dither_amount", "Dither amount", DITHER_AMOUNT_MIN, DITHER_AMOUNT_MAX)
+
+		local dither_options = {}
+
+		for k,v in pairs(BlendMode) do
+			table.insert(dither_options, k)
+		end
+
+		dialog:combobox{
+			id = "dither_blend_mode",
+			label = "Dither Blend Mode",
+			option = key_by_value(BlendMode, rpc.dither_blend_mode),
+			options = dither_options,
+			onchange = function()
+				rpc.dither_blend_mode = BlendMode[dialog.data["dither_blend_mode"]]
+				preview()
+			end
+		}
+
 		dialog:separator{}
 
 		dialog:check{
@@ -522,7 +625,6 @@ else
 			selected = rpc.fit_on_screen,
 			onclick = function()
 				rpc.fit_on_screen = dialog.data["fit_on_screen"]
-				--preview(false)
 				autofit()
 			end
 		}
