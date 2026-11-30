@@ -39,7 +39,7 @@ else
 	end
 
 	local DOWNSAMPLING_QUALITY_MIN <const> = 0
-	local DOWNSAMPLING_QUALITY_MAX <const> = 6
+	local DOWNSAMPLING_QUALITY_MAX <const> = 3
 	local BLUR_AMOUNT_MIN <const> = 0
 	local BLUR_AMOUNT_MAX <const> = 6
 	local DENOISE_AMOUNT_MIN <const> = 0
