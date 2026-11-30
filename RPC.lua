@@ -22,7 +22,6 @@ else
 			contrast = 0,
 			hue = 0,
 			saturation = 0,
-			value = 0,
 
 			blur_amount = 0,
 			denoise_amount = 2,
@@ -183,8 +182,7 @@ else
 						ui = false,
 						mode = "hsv",
 						hue = rpc.hue,
-						saturation = rpc.saturation,
-						value = rpc.value
+						saturation = rpc.saturation
 					}
 
 					local dither_layer = app.sprite:newLayer()
@@ -484,12 +482,8 @@ else
 
 		value_slider(dialog, "brightness", "Brightness", -100, 100)
 		value_slider(dialog, "contrast", "Contrast", -100, 100)
-
-		dialog:separator{}
-
 		value_slider(dialog, "hue", "Hue", -180, 180)
 		value_slider(dialog, "saturation", "Saturation", -100, 100)
-		value_slider(dialog, "value", "Value", -100, 100)
 
 		dialog:separator{
 			text = "Resampling"
