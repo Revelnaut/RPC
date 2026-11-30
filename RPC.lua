@@ -1,46 +1,3 @@
--- function print_r (t, fd)
---     -- fd = fd or io.stdout
---     -- local function print(str)
---     --    str = str or ""
---     --    fd:write(str.."\n")
---     -- end
---     local print_r_cache={}
---     local function sub_print_r(t,indent)
---         if (print_r_cache[tostring(t)]) then
---             print(indent.."*"..tostring(t))
---         else
---             print_r_cache[tostring(t)]=true
---             if (type(t)=="table") then
---                 for pos,val in pairs(t) do
---                     if (type(val)=="table") then
---                         print(indent.."["..pos.."] => "..tostring(t).." {")
---                         sub_print_r(val,indent..string.rep(" ",string.len(pos)+8))
---                         print(indent..string.rep(" ",string.len(pos)+6).."}")
---                     elseif (type(val)=="string") then
---                         print(indent.."["..pos..'] => "'..val..'"')
---                     else
---                         print(indent.."["..pos.."] => "..tostring(val))
---                     end
---                 end
---             else
---                 print(indent..tostring(t))
---             end
---         end
---     end
---     if (type(t)=="table") then
---         print(tostring(t).." {")
---         sub_print_r(t,"  ")
---         print("}")
---     else
---         sub_print_r(t,"  ")
---     end
---     print()
--- end
-
--- print(BlendMode["MULTIPLY"])
--- print("---")
--- print_r(BlendMode)
-
 -- Only execute the script if a sprite is available
 if app.sprite == nil then
 	app.alert{
@@ -75,7 +32,7 @@ else
 			color_limit = 0,
 			color_closeness = "default",
 			dither_amount = 0,
-			dither_blend_mode = BlendMode.OVERLAY,
+			dither_mode = "medium",
 
 			preview = true,
 			fit_on_screen = true,
@@ -132,7 +89,6 @@ else
 	local autofit
 	local set_tiled_mode_view
 	local value_slider
-	local key_by_value
 
 	----------------------------
 	-- Define local functions --
@@ -232,7 +188,13 @@ else
 					}
 
 					local dither_layer = app.sprite:newLayer()
-					dither_layer.blendMode = rpc.dither_blend_mode
+					if rpc.dither_mode == "bright" then
+						dither_layer.blendMode = BlendMode.ADDITION
+					elseif rpc.dither_mode == "dark" then
+						dither_layer.blendMode = BlendMode.SUBTRACT
+					else
+						dither_layer.blendMode = BlendMode.OVERLAY
+					end
 					dither_layer.opacity = rpc.dither_amount
 
 					app.useTool{
@@ -432,15 +394,6 @@ else
 		}
 	end
 
-	function key_by_value(table, value)
-		for k, v in pairs(table) do
-			if v == value then
-				return k
-			end
-		end
-		return nil
-	end
-
 	------------------------
 	-- Begin main script  --
 	------------------------
@@ -585,19 +538,17 @@ else
 
 		value_slider(dialog, "dither_amount", "Dither amount", DITHER_AMOUNT_MIN, DITHER_AMOUNT_MAX)
 
-		local dither_options = {}
-
-		for k,v in pairs(BlendMode) do
-			table.insert(dither_options, k)
-		end
-
 		dialog:combobox{
-			id = "dither_blend_mode",
-			label = "Dither Blend Mode",
-			option = key_by_value(BlendMode, rpc.dither_blend_mode),
-			options = dither_options,
+			id = "dither_mode",
+			label = "Dither Mode",
+			option = rpc.dither_mode,
+			options = {
+				"bright",
+				"medium",
+				"dark"
+			},
 			onchange = function()
-				rpc.dither_blend_mode = BlendMode[dialog.data["dither_blend_mode"]]
+				rpc.dither_mode = dialog.data["dither_mode"]
 				preview()
 			end
 		}
