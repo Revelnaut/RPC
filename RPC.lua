@@ -38,8 +38,8 @@ else
 		}
 	end
 
-	local DOWNSAMPLE_QUALITY_MIN <const> = 0
-	local DOWNSAMPLE_QUALITY_MAX <const> = 6
+	local DOWNSAMPLING_QUALITY_MIN <const> = 0
+	local DOWNSAMPLING_QUALITY_MAX <const> = 6
 	local BLUR_AMOUNT_MIN <const> = 0
 	local BLUR_AMOUNT_MAX <const> = 6
 	local DENOISE_AMOUNT_MIN <const> = 0
@@ -460,7 +460,7 @@ else
 
 		value_slider(dialog, "blur_amount", "Blur", BLUR_AMOUNT_MIN, BLUR_AMOUNT_MAX)
 		value_slider(dialog, "denoise_amount", "Denoise", DENOISE_AMOUNT_MIN, DENOISE_AMOUNT_MAX)
-		value_slider(dialog, "downsampling_quality", "Downsampling Quality", DOWNSAMPLE_QUALITY_MIN, DOWNSAMPLE_QUALITY_MAX)
+		value_slider(dialog, "downsampling_quality", "Downsampling Quality", DOWNSAMPLING_QUALITY_MIN, DOWNSAMPLING_QUALITY_MAX)
 
 		dialog:separator{
 			text = "Palette limiting"
