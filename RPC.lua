@@ -108,6 +108,8 @@ else
 
 		app.transaction(
 			function()
+				app.sprite:flatten()
+
 				-- Grab the currently active palette. This will be used for color limiting-
 				local palette = Palette(app.sprite.palettes[1])
 
@@ -188,7 +190,8 @@ else
 				}
 
 				-- Dithering pass
-				local dither_layer = app.sprite:newLayer()
+				app.command.DuplicateLayer()
+				local dither_layer = app.sprite.layers[#app.sprite.layers]
 				if rpc.dither_mode == "bright" then
 					dither_layer.blendMode = BlendMode.ADDITION
 				elseif rpc.dither_mode == "dark" then
@@ -201,7 +204,7 @@ else
 				app.useTool{
 					tool = "filled_rectangle",
 					points = { Point(0, 0), Point(app.sprite.width, app.sprite.height) },
-					ink = Ink.SIMPLE,
+					ink = Ink.LOCK_ALPHA,
 					brush = dither_brush,
 					layer = dither_layer
 				}
