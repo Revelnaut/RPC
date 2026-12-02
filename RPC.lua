@@ -76,6 +76,8 @@ else
 	local original_height = app.sprite.height
 	local original_aspect_ratio = original_width / original_height
 
+	local keep_dialog_in_window_bounds = true
+
 	-----------------------------
 	-- Declare local functions --
 	-----------------------------
@@ -423,7 +425,6 @@ else
 		resizable = true
 	}
 
-
 	if dialog then
 
 		dialog:separator{
@@ -613,8 +614,12 @@ else
 		-- Use globally saved position and size for the dialog, if it has been previously open
 		if rpc_g.bounds ~= nil then
 			-- Make sure the saved bounds are not outside the window area
-			rpc_g.bounds.x = math.min(rpc_g.bounds.x, app.window.width - 50)
-			rpc_g.bounds.y = math.min(rpc_g.bounds.y, app.window.height - 50)
+			if keep_dialog_in_window_bounds then
+				rpc_g.bounds.x = math.max(rpc_g.bounds.x, 50 - rpc_g.bounds.width)
+				rpc_g.bounds.y = math.max(rpc_g.bounds.y, 50 - rpc_g.bounds.height)
+				rpc_g.bounds.x = math.min(rpc_g.bounds.x, app.window.width - 50)
+				rpc_g.bounds.y = math.min(rpc_g.bounds.y, app.window.height - 50)
+			end
 			dialog.bounds = rpc_g.bounds
 		end
 
