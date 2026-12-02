@@ -41,7 +41,7 @@ else
 
 			preview = true,
 			fit_on_screen = true,
-			preview_delay_ms = 50
+			preview_delay_ms = 150
 		}
 	end
 
@@ -88,7 +88,7 @@ else
 	local set_height
 	local blur_image
 	local add_color_before_index
-	local autofit
+	local fit_on_screen
 	local value_slider
 	local set_tiled_mode
 	local current_tiled_mode
@@ -363,7 +363,7 @@ else
 		palette:setColor(index, color)
 	end
 
-	function autofit()
+	function fit_on_screen()
 		if rpc.fit_on_screen then
 			app.command.FitScreen()
 		end
@@ -439,7 +439,7 @@ else
 				set_width(dialog.data["width"])
 				update_dialog_size_fields(dialog)
 				preview(true, function()
-					autofit()
+					fit_on_screen()
 				end)
 			end
 		}
@@ -452,7 +452,7 @@ else
 				set_height(dialog.data["height"])
 				update_dialog_size_fields(dialog)
 				preview(true, function()
-					autofit()
+					fit_on_screen()
 				end)
 			end
 		}
@@ -484,7 +484,7 @@ else
 			onchange = function()
 				rpc.tiled_mode = dialog.data["tiled_mode"]
 				preview(true, function()
-					autofit()
+					fit_on_screen()
 				end)
 			end
 		}
@@ -559,17 +559,17 @@ else
 				else
 					undo_preview()
 				end
-				autofit()
+				fit_on_screen()
 			end
 		}
 
 		dialog:check{
 			id = "fit_on_screen",
-			label = "Autofit On Resize",
+			label = "Fit On Screen",
 			selected = rpc.fit_on_screen,
 			onclick = function()
 				rpc.fit_on_screen = dialog.data["fit_on_screen"]
-				autofit()
+				fit_on_screen()
 			end
 		}
 
@@ -589,7 +589,7 @@ else
 			text = "OK",
 			onclick = function()
 				apply_effect()
-				autofit()
+				fit_on_screen()
 				dialog:close()
 			end
 		}
@@ -598,7 +598,7 @@ else
 			text = "Apply",
 			onclick = function()
 				apply_effect()
-				autofit()
+				fit_on_screen()
 			end
 		}
 
@@ -608,7 +608,7 @@ else
 
 		-- Set wait-argument to false so the first preview is instant
 		preview(false)
-		autofit()
+		fit_on_screen()
 
 		-- Use globally saved position and size for the dialog, if it has been previously open
 		if rpc_g.bounds ~= nil then
@@ -628,7 +628,7 @@ else
 		undo_preview()
 		
 		set_tiled_mode(original_tiled_mode)
-		autofit()
+		fit_on_screen()
 	else
 		apply_effect()
 	end
