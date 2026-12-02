@@ -11,6 +11,12 @@ else
 		revelnauts_pixel_converter = {}
 	end
 
+	if revelnauts_pixel_converter["global"] == nil then
+		revelnauts_pixel_converter["global"] = {
+			dialog_bounds = nil
+		}
+	end
+
 	-- The container is an array that is indexed using the currently open sprite
 	if revelnauts_pixel_converter[app.sprite.id] == nil then
 		revelnauts_pixel_converter[app.sprite.id] = {
@@ -55,6 +61,7 @@ else
 
 	-- Create short alias for convenience
 	local rpc = revelnauts_pixel_converter[app.sprite.id]
+	local rpc_g = revelnauts_pixel_converter["global"]
 	
 	local root_path = app.fs.joinPath(app.fs.userConfigPath, "scripts", "RPC")
 
@@ -603,9 +610,20 @@ else
 		preview(false)
 		autofit()
 
+		-- Use globally saved position and size for the dialog, if it has been previously open
+		if rpc_g.bounds ~= nil then
+			-- Make sure the saved bounds are not outside the window area
+			rpc_g.bounds.x = math.min(rpc_g.bounds.x, app.window.width - 50)
+			rpc_g.bounds.y = math.min(rpc_g.bounds.y, app.window.height - 50)
+			dialog.bounds = rpc_g.bounds
+		end
+
 		dialog:show{
 			hand = true
 		}
+
+		-- Save dialog bounds
+		rpc_g.bounds = dialog.bounds
 		
 		undo_preview()
 		
