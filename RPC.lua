@@ -30,8 +30,8 @@ else
 			
 			color_limit = 0,
 			color_closeness = "default",
-			dither_amount = 0,
-			dither_mode = "medium",
+			dithering_amount = 0,
+			dithering_mode = "medium",
 
 			preview = true,
 			fit_on_screen = true,
@@ -46,8 +46,8 @@ else
 	local SOFTNESS_MIN <const> = 0
 	local SOFTNESS_MAX <const> = 3
 
-	local DITHER_AMOUNT_MIN <const> = 0
-	local DITHER_AMOUNT_MAX <const> = 64
+	local DITHERING_AMOUNT_MIN <const> = 0
+	local DITHERING_AMOUNT_MAX <const> = 64
 
 	local BLUR_PASS_WIDTH <const> = 512
 	local DEFAULT_WIDTH <const> = 64
@@ -92,14 +92,14 @@ else
 	----------------------------
 
 	-- Dithering
-	local dither_pattern_image = Image{
-		fromFile = app.fs.joinPath(root_path, "dither_matrices", "simple.png")
+	local dithering_pattern_image = Image{
+		fromFile = app.fs.joinPath(root_path, "dithering_matrices", "simple.png")
 	}
 
 	function apply_effect()
-		local dither_brush = Brush{
+		local dithering_brush = Brush{
 			type = BrushType.IMAGE,
-			image = dither_pattern_image,
+			image = dithering_pattern_image,
 			pattern = BrushPattern.TARGET,
 		}
 
@@ -187,22 +187,22 @@ else
 
 				-- Dithering pass
 				app.command.DuplicateLayer()
-				local dither_layer = app.sprite.layers[#app.sprite.layers]
-				if rpc.dither_mode == "bright" then
-					dither_layer.blendMode = BlendMode.ADDITION
-				elseif rpc.dither_mode == "dark" then
-					dither_layer.blendMode = BlendMode.SUBTRACT
+				local dithering_layer = app.sprite.layers[#app.sprite.layers]
+				if rpc.dithering_mode == "bright" then
+					dithering_layer.blendMode = BlendMode.ADDITION
+				elseif rpc.dithering_mode == "dark" then
+					dithering_layer.blendMode = BlendMode.SUBTRACT
 				else
-					dither_layer.blendMode = BlendMode.OVERLAY
+					dithering_layer.blendMode = BlendMode.OVERLAY
 				end
-				dither_layer.opacity = rpc.dither_amount
+				dithering_layer.opacity = rpc.dithering_amount
 
 				app.useTool{
 					tool = "filled_rectangle",
 					points = { Point(0, 0), Point(app.sprite.width, app.sprite.height) },
 					ink = Ink.LOCK_ALPHA,
-					brush = dither_brush,
-					layer = dither_layer
+					brush = dithering_brush,
+					layer = dithering_layer
 				}
 
 				app.sprite:flatten()
@@ -522,19 +522,19 @@ else
 			end
 		}
 
-		value_slider(dialog, "dither_amount", "Dither amount", DITHER_AMOUNT_MIN, DITHER_AMOUNT_MAX)
+		value_slider(dialog, "dithering_amount", "Dithering Amount", DITHERING_AMOUNT_MIN, DITHERING_AMOUNT_MAX)
 
 		dialog:combobox{
-			id = "dither_mode",
-			label = "Dither Mode",
-			option = rpc.dither_mode,
+			id = "dithering_mode",
+			label = "Dithering Mode",
+			option = rpc.dithering_mode,
 			options = {
 				"bright",
 				"medium",
 				"dark"
 			},
 			onchange = function()
-				rpc.dither_mode = dialog.data["dither_mode"]
+				rpc.dithering_mode = dialog.data["dithering_mode"]
 				preview()
 			end
 		}
