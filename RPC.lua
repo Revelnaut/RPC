@@ -26,7 +26,7 @@ else
 
 			blur_amount = 0,
 			denoise_amount = 2,
-			downsampling_quality = 3,
+			softness = 3,
 			
 			color_limit = 0,
 			color_closeness = "default",
@@ -39,12 +39,13 @@ else
 		}
 	end
 
-	local DOWNSAMPLING_QUALITY_MIN <const> = 0
-	local DOWNSAMPLING_QUALITY_MAX <const> = 3
 	local BLUR_AMOUNT_MIN <const> = 0
 	local BLUR_AMOUNT_MAX <const> = 6
 	local DENOISE_AMOUNT_MIN <const> = 0
 	local DENOISE_AMOUNT_MAX <const> = 8
+	local SOFTNESS_MIN <const> = 0
+	local SOFTNESS_MAX <const> = 3
+
 	local DITHER_AMOUNT_MIN <const> = 0
 	local DITHER_AMOUNT_MAX <const> = 64
 
@@ -116,13 +117,6 @@ else
 
 				set_tiled_mode(rpc.tiled_mode)
 				
-				-- The downsampling stage is repeated depending on the quality chosen. Example:
-				-- chosen downsampling quality is 4 and chosen width is 100, the image will be resized as follows:
-				-- width -> 800
-				-- width -> 400
-				-- width -> 200
-				-- width -> 100
-				
 				-- If blurring is used, the size might change before getting to the downsampling pass
 				local processed_width = original_width
 				local processed_height = original_height
@@ -142,11 +136,17 @@ else
 					denoise_image(rpc.denoise_amount)
 				end
 
+				-- Downsampling is repeated depending on the softness and width parameters. Example:
+				-- Softness is 3 and chosen width is 100, the image will be resized as follows:
+				-- width -> 400
+				-- width -> 200
+				-- width -> 100
+
 				-- Downsampling pass
-				if rpc.downsampling_quality > 0 then
+				if rpc.softness > 0 then
 					local iteration = 0
-					while iteration < rpc.downsampling_quality do
-						local power = rpc.downsampling_quality - (iteration + 1)
+					while iteration < rpc.softness do
+						local power = rpc.softness - (iteration + 1)
 						local iteration_width = rpc.width * (2 ^ power)
 						local iteration_height = rpc.height * (2 ^ power)
 						
@@ -162,7 +162,7 @@ else
 
 						iteration = iteration + 1
 					end
-				else
+				else -- If softness is 0, do a simple nearest-neighbour resize
 					app.command.SpriteSize{
 						ui = false,
 						width = rpc.width,
@@ -497,7 +497,7 @@ else
 
 		value_slider(dialog, "blur_amount", "Blur", BLUR_AMOUNT_MIN, BLUR_AMOUNT_MAX)
 		value_slider(dialog, "denoise_amount", "Denoise", DENOISE_AMOUNT_MIN, DENOISE_AMOUNT_MAX)
-		value_slider(dialog, "downsampling_quality", "Downsampling Quality", DOWNSAMPLING_QUALITY_MIN, DOWNSAMPLING_QUALITY_MAX)
+		value_slider(dialog, "softness", "Softness", SOFTNESS_MIN, SOFTNESS_MAX)
 
 		dialog:separator{
 			text = "Palette limiting"
