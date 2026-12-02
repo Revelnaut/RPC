@@ -11,6 +11,7 @@ else
 		revelnauts_pixel_converter = {}
 	end
 
+	-- The container is an array that is indexed using the currently open sprite
 	if revelnauts_pixel_converter[app.sprite.id] == nil then
 		revelnauts_pixel_converter[app.sprite.id] = {
 			width = 0, -- width and height are set to default values below with set_width and set_height
@@ -60,10 +61,7 @@ else
 	-- Used to check if we need to undo changes in instant preview mode.
 	local preview_applied = false
 
-	-- Tracks if OK or Apply has been pressed and we want to keep the changes.
-	local effect_applied = false
-
-	-- Use a Timer to delay applying the effect for preview so the dialog runs smoothly
+	-- Use a Timer to delay applying the effect for preview so the dialog runs smoothly.
 	local preview_timer = nil
 
 	local original_width = app.sprite.width
@@ -74,9 +72,9 @@ else
 	-- Declare local functions --
 	-----------------------------
 
-	local preview
 	local apply_effect
-	local cancel_effect
+	local preview
+	local undo_preview
 	local update_dialog_size_fields
 	local set_width
 	local set_height
@@ -98,8 +96,6 @@ else
 	}
 
 	function apply_effect()
-		cancel_effect()
-
 		local dither_brush = Brush{
 			type = BrushType.IMAGE,
 			image = dither_pattern_image,
@@ -250,18 +246,8 @@ else
 				}
 
 				app.sprite:setPalette(palette)
-
-				preview_applied = true
 			end
 		)
-	end
-
-	function cancel_effect()
-		-- Undo previous effect if it has already been applied
-		if preview_applied == true then
-			app.command.Undo()
-		end
-		preview_applied = false
 	end
 
 	function preview(wait, oncompletion)
@@ -276,7 +262,9 @@ else
 				preview_timer = Timer{
 					interval = rpc.preview_delay_ms / 1000.0,
 					ontick = function()
+						undo_preview()
 						apply_effect()
+						preview_applied = true
 						preview_timer:stop()
 						if oncompletion then
 							oncompletion()
@@ -285,9 +273,19 @@ else
 				}
 				preview_timer:start()
 			else
+				undo_preview()
 				apply_effect()
+				preview_applied = true
 			end
 		end
+	end
+
+	function undo_preview()
+		-- Undo previous effect if it has already been applied
+		if preview_applied == true then
+			app.command.Undo()
+		end
+		preview_applied = false
 	end
 
 	function update_dialog_size_fields(dialog)
@@ -552,7 +550,7 @@ else
 				if rpc.preview then
 					preview(false)
 				else
-					cancel_effect()
+					undo_preview()
 				end
 				autofit()
 			end
@@ -583,10 +581,8 @@ else
 			focus = true,
 			text = "OK",
 			onclick = function()
-				if effect_applied == false and preview_applied == false then
-					apply_effect()
-				end
-				effect_applied = true
+				apply_effect()
+				autofit()
 				dialog:close()
 			end
 		}
@@ -594,11 +590,8 @@ else
 		dialog:button{
 			text = "Apply",
 			onclick = function()
-				effect_applied = true
 				apply_effect()
-
-				-- Setting this to false stops the effect from being canceled by changing the values
-				preview_applied = false
+				autofit()
 			end
 		}
 
@@ -606,7 +599,7 @@ else
 			text = "Close"
 		}
 
-		-- Don't wait for the delay time for the first generated preview
+		-- Set wait-argument to false so the first preview is instant
 		preview(false)
 		autofit()
 
@@ -614,9 +607,7 @@ else
 			hand = true
 		}
 		
-		if effect_applied == false then
-			cancel_effect()
-		end
+		undo_preview()
 		
 		set_tiled_mode(original_tiled_mode)
 		autofit()
