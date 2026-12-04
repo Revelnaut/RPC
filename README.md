@@ -2,6 +2,7 @@
 
 Revelnaut's Pixel Converter (RPC) is an extension plugin for Aseprite that gives you a simplified workflow for converting photos into palette limited pixelart images. It packs a bunch of settings into one neat dialog and you can instantly preview the changes.
 
+![Cat](./doc/pixelcat.png)
 ![Dialog](./doc/dialog.png)
 
 Below are some examples of the kind of results you can get with it.
@@ -34,6 +35,7 @@ When you run the **Convert to Pixel Art** command you may get a security prompt 
 Bayer matrices for dithering are provided by https://github.com/tromero/BayerMatrix
 
 Sample image sources
+- https://pixabay.com/photos/cat-pet-animal-tabby-cat-300572/
 - https://www.pexels.com/photo/vibrant-still-life-of-exotic-fruits-and-vegetables-37304356/
 - https://www.pexels.com/photo/cowboy-riding-a-horse-on-the-river-9899960/
 - https://www.pexels.com/photo/white-and-brown-cow-near-mountain-during-daytime-205001/
