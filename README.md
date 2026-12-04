@@ -3,7 +3,7 @@ Revelnaut's Pixel Converter (RPC) is a script for Aseprite that gives you a simp
 
 ## Installation
 
-1. Go to (releases)[https://github.com/Revelnaut/RPC/releases]
+1. Go to [releases](https://github.com/Revelnaut/RPC/releases)
 2. Download the latest **rpc.aseprite-extension** file
 3. Execute **rpc.aseprite-extension**
 4. When Aseprite prompts you with the installation, click **Install**
