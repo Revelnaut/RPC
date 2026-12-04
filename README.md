@@ -1,5 +1,14 @@
-# RPC
-Revelnaut's Pixel Converter (RPC) is a script for Aseprite that gives you a simplified workflow utility for converting photos into palette limited pixelart images
+# Revelnaut's Pixel Converter
+
+Revelnaut's Pixel Converter (RPC) is a script for Aseprite that gives you a simplified workflow utility for converting photos into palette limited pixelart images. It packs a bunch of settings into one neat dialog and you can instantly preview the changes.
+
+![Dialog](./doc/dialog.png)
+
+Below are some examples of the kind of results you can get with it.
+
+![Horse](./doc/horse.png)
+![Fruit](./doc/fruit.png)
+![Cow](./doc/cow.png)
 
 ## Installation
 
