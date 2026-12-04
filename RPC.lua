@@ -5,6 +5,12 @@ if app.sprite == nil then
 		text = "Create or open an image first before using RPC.",
 		buttons = "OK"
 	}
+elseif app.apiVersion < 38 then
+	app.alert{
+		title = "API version out of date",
+		text = "RPC requires Aseprite version 1.3.16 or above. Update Aseprite to the latest version to use the plugin.",
+		buttons = "OK"
+	}
 else
 	-- Define the global revelnauts_pixel_converter container variable where the plugin state is retained while Aseprite is open
 	if revelnauts_pixel_converter == nil then
@@ -13,7 +19,9 @@ else
 
 	if revelnauts_pixel_converter["global"] == nil then
 		revelnauts_pixel_converter["global"] = {
-			dialog_bounds = nil
+			dialog_bounds = nil,
+			dithering_matrix_names = nil,
+			dithering_matrix_images = nil
 		}
 	end
 
@@ -36,6 +44,7 @@ else
 			
 			color_limit = 0,
 			color_closeness = "default",
+			dithering_pattern = "simple",
 			dithering_amount = 0,
 			dithering_mode = "medium",
 
@@ -64,6 +73,23 @@ else
 	local rpc_g = revelnauts_pixel_converter["global"]
 	
 	local root_path = app.fs.joinPath(app.fs.userConfigPath, "scripts", "RPC")
+
+	-- Load dithering matrix images into a global table that's persistent across sprites
+	if rpc_g.dithering_matrices == nil then
+		rpc_g.dithering_matrices = {}
+		rpc_g.dithering_matrix_names = {}
+
+		local dithering_matrices_path = app.fs.joinPath(root_path, "dithering_matrices")
+		local dithering_matrix_files = app.fs.listFiles(dithering_matrices_path)
+
+		for k, v in ipairs(dithering_matrix_files) do
+			local name = app.fs.fileTitle(v)
+			table.insert(rpc_g.dithering_matrix_names, name)
+			rpc_g.dithering_matrices[name] = Image{
+				fromFile = app.fs.joinPath(dithering_matrices_path, v)
+			}
+		end
+	end
 
 	-- Track if the effect has been applied.
 	-- Used to check if we need to undo changes in instant preview mode.
@@ -99,16 +125,11 @@ else
 	----------------------------
 	-- Define local functions --
 	----------------------------
-
-	-- Dithering
-	local dithering_pattern_image = Image{
-		fromFile = app.fs.joinPath(root_path, "dithering_matrices", "simple.png")
-	}
-
+	
 	function apply_effect()
 		local dithering_brush = Brush{
 			type = BrushType.IMAGE,
-			image = dithering_pattern_image,
+			image = rpc_g.dithering_matrices[rpc.dithering_pattern],
 			pattern = BrushPattern.TARGET,
 		}
 
@@ -526,6 +547,21 @@ else
 			},
 			onchange = function()
 				rpc.color_closeness = dialog.data["color_closeness"]
+				preview()
+			end
+		}
+
+		dialog:separator{
+			text = "Dithering"
+		}
+
+		dialog:combobox{
+			id = "dithering_pattern",
+			label = "Dithering Pattern",
+			option = rpc.dithering_pattern,
+			options = rpc_g.dithering_matrix_names,
+			onchange = function()
+				rpc.dithering_pattern = dialog.data["dithering_pattern"]
 				preview()
 			end
 		}
