@@ -84,7 +84,7 @@ function convert()
 		local rpc = revelnauts_pixel_converter[app.sprite.id]
 		local rpc_g = revelnauts_pixel_converter["global"]
 		
-		local root_path = app.fs.joinPath(app.fs.userConfigPath, "scripts", "RPC")
+		local root_path = app.fs.joinPath(app.fs.userConfigPath, "extensions", "RPC")
 
 		-- Load dithering matrix images into a global table that's persistent across sprites
 		if rpc_g.dithering_matrices == nil then
