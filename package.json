@@ -1,0 +1,16 @@
+{
+  "name": "rpc",
+  "displayName": "Revelnaut's Pixel Converter",
+  "description": "A utility script for Aseprite that converts high resolution images to pixel art.",
+  "version": "1.0",
+  "author": { "name": "Revelnaut (Aapeli Kutila)",
+              "url": "https://revelnaut.com/" },
+  "publisher": "Revelnaut",
+  "license": "MIT",
+  "categories": [ "Scripts" ],
+  "contributes": {
+    "scripts": [
+        { "path": "./RPC.lua" }
+    ]
+  }
+}
