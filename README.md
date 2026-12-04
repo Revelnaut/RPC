@@ -32,3 +32,8 @@ When you run the **Convert to Pixel Art** command you may get a security prompt 
 ## Attributions
 
 Bayer matrices for dithering are provided by https://github.com/tromero/BayerMatrix
+
+Sample image sources
+- https://www.pexels.com/photo/vibrant-still-life-of-exotic-fruits-and-vegetables-37304356/
+- https://www.pexels.com/photo/cowboy-riding-a-horse-on-the-river-9899960/
+- https://www.pexels.com/photo/white-and-brown-cow-near-mountain-during-daytime-205001/
