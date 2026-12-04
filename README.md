@@ -18,7 +18,7 @@ Revelnaut's Pixel Converter (RPC) is a script for Aseprite that gives you a simp
 
 When you run the **Convert to Pixel Art** command you may get a security prompt from Aseprite. This is because the plugin needs to read the dithering pattern PNG-files from its own directory. The plugin only needs read access. If you choose **Don't show this specific alert again for this script** and then press **Allow Read Access** this pop-up won't disturb you again.
 
-![Security prompt](./docs/security_prompt.png)
+![Security prompt](./doc/security_prompt.png)
 
 ## Attributions
 
